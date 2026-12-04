@@ -272,7 +272,7 @@ body .main:not(.main--wide) {
 .book .book-title {
     margin: 0;
     font-family: var(--f-song);
-    font-weight: 400;
+    font-weight: 600;
     font-size: 27px;
     line-height: 1.5;
     letter-spacing: 0.08em;
@@ -363,9 +363,9 @@ body .main:not(.main--wide) {
     font-style: normal;
 }
 
-/* True bold using Tuffy Song 600 (SemiBold) without faux synthesis */
+/* True bold using Tuffy Song 500 without faux synthesis */
 .book .book-body strong {
-    font-weight: 600;
+    font-weight: 500;
     font-synthesis: none;
 }
 

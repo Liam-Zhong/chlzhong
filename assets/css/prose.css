@@ -210,7 +210,7 @@ article .highlight td:first-child code span {
 }
 
 .prose th {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--heading);
 }
 
