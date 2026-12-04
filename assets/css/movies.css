@@ -1,0 +1,164 @@
+/* assets/css/movies.css */
+.wall-year:first-of-type > h2 {
+  margin-top: 0;
+}
+
+.wall-year + .wall-year {
+  margin-top: 2.5rem;
+}
+
+.wall-year:nth-of-type(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+.prose .wall {
+  --poster-border: rgb(43 30 22 / 10%);
+  --poster-shadow: 0 1px 2px rgb(43 30 22 / 10%), 0 8px 20px -8px rgb(43 30 22 / 26%);
+  --poster-shadow-hover: 0 2px 6px rgb(43 30 22 / 14%), 0 16px 28px -8px rgb(43 30 22 / 36%);
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html.dark .prose .wall {
+  --poster-border: rgb(255 255 255 / 8%);
+  --poster-shadow: 0 10px 24px -8px rgb(0 0 0 / 55%);
+  --poster-shadow-hover: 0 18px 32px -8px rgb(0 0 0 / 70%);
+}
+
+@media (min-width: 640px) {
+  .prose .wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+  }
+}
+
+.prose .wall > li {
+  display: flex;
+  margin: 0;
+}
+
+.prose .poster-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-bottom: 0;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.prose a.poster-card:hover {
+  inset: auto;
+}
+
+.prose a.poster-card:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.prose .poster-img,
+.poster-fallback {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  margin: 0 0 0.55rem;
+  border: 1px solid var(--poster-border);
+  border-radius: 4px;
+  background: var(--panel);
+  box-shadow: var(--poster-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.prose .poster-img {
+  object-fit: cover;
+}
+
+.poster-fallback {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  .prose a.poster-card:hover .poster-img,
+  .prose a.poster-card:hover .poster-fallback {
+    transform: translateY(-4px);
+    box-shadow: var(--poster-shadow-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose .poster-img,
+  .poster-fallback {
+    transition: none;
+  }
+
+  .prose a.poster-card:hover .poster-img,
+  .prose a.poster-card:hover .poster-fallback {
+    transform: none;
+  }
+}
+
+.poster-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--heading);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+@media (min-width: 640px) {
+  .poster-title {
+    font-size: 0.9375rem;
+  }
+}
+
+.poster-year {
+  display: block;
+  margin-top: auto;
+  padding-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 640px) {
+  .poster-year {
+    font-size: 0.8125rem;
+  }
+}
+
+.prose .wall-note {
+  max-width: 40rem;
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.prose .wall-note p {
+  margin: 0.5em 0;
+}
+
+.prose .wall-note a {
+  color: inherit;
+  font-weight: inherit;
+}

@@ -1,0 +1,299 @@
+/* assets/css/prose.css */
+article {
+  font-size: 1.25rem;
+}
+
+/* ---------- Prose Body ---------- */
+.prose {
+  color: var(--text);
+  font-weight: 400;
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  text-rendering: optimizeLegibility;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  color: var(--heading);
+  font-family: var(--latin-bold), var(--zh);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.prose h1 {
+  font-size: 2.25em;
+  line-height: 1.2;
+  margin: 0 0 0.9em;
+}
+
+.prose h2 {
+  font-size: 1.5em;
+  line-height: 1.35;
+  margin: 2em 0 1em;
+}
+
+.prose h3 {
+  font-size: 1.25em;
+  margin: 1.6em 0 0.6em;
+}
+
+.prose p {
+  margin: 0.8em 0;
+  text-wrap: pretty;
+}
+
+.prose ul,
+.prose ol {
+  margin: 1.25em 0;
+  padding-left: 1.625em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li {
+  margin: 0.5em 0;
+}
+
+.prose blockquote {
+  margin: 1em 0;
+  padding: 0 2em 0 1em;
+  color: var(--heading);
+  font-family: "Tuffy Kai", var(--latin), "Kaiti TC", "STKaiti", serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.prose hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Strong text: highlighter background */
+.prose strong,
+.prose b {
+  font-weight: inherit;
+  color: inherit;
+  background: linear-gradient(
+    to bottom,
+    transparent 8%,
+    var(--highlight) 8%,
+    var(--highlight) 92%,
+    transparent 92%
+  );
+  border-radius: 0.35em;
+  padding-inline: 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.prose em {
+  font-family: "Tuffy Kai", "Kaiti TC", "STKaiti", serif;
+  font-style: normal;
+}
+
+/* Strikethrough (~~ ~~): muted appearance */
+del,
+s {
+  color: var(--f-mute);
+  opacity: 0.72;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+del a,
+s a {
+  color: inherit;
+}
+
+/* ---------- Code ---------- */
+code,
+kbd,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+}
+
+.prose :not(pre) > code {
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.prose pre {
+  max-width: 100%;
+  margin: 1.7em 0;
+  padding: 0.85em 1.15em;
+  overflow-x: auto;
+  direction: ltr;
+  font-size: 0.875em;
+  line-height: 1.7;
+  color: #e5e5e5;
+  background: var(--code-bg);
+  border-radius: 6px;
+}
+
+.prose pre code {
+  font-weight: 400;
+  color: inherit;
+}
+
+/* Hugo syntax highlighting */
+article .highlight {
+  max-width: 100%;
+  margin: 2rem 0;
+}
+
+article .highlight pre {
+  margin: 0;
+  background: transparent;
+}
+
+article .highlight > div {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+
+article .highlight table {
+  margin: 0;
+  width: auto;
+  table-layout: fixed;
+}
+
+article .highlight tr {
+  display: flex;
+}
+
+article .highlight td {
+  padding: 0;
+  border: 0;
+}
+
+article .highlight td:first-child code span {
+  display: block;
+  min-width: 18px;
+  margin-right: 0 !important;
+  padding: 0 !important;
+  text-align: right;
+  color: rgb(255 255 255 / 40%);
+}
+
+/* ---------- Tables (horizontal scroll, excluding code highlight tables) ---------- */
+.prose table:not(.highlight table) {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 2em auto;
+  overflow-x: auto;
+  font-size: 0.875em;
+  border-collapse: collapse;
+}
+
+.prose th,
+.prose td {
+  padding: 0.5714em;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.prose th {
+  font-weight: 600;
+  color: var(--heading);
+}
+
+/* ---------- Math (horizontal scroll for KaTeX display blocks) ---------- */
+.katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.4em 0;
+}
+
+/* ---------- Images ---------- */
+figure {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 1.8em 0;
+}
+
+figcaption {
+  max-width: 700px;
+  padding: 0 8px;
+  font-family: "Tuffy Kai", "Kaiti TC", "STKaiti", serif;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--muted);
+}
+
+.prose img {
+  margin: 2em auto;
+}
+
+.prose figure img {
+  margin: 0;
+}
+
+.img-apple {
+  max-width: min(100%, 700px);
+  max-height: 70vh;
+  margin: 0;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgb(0 0 0 / 10%);
+}
+
+/* ---------- Reading Progress Bar ---------- */
+@supports (animation-timeline: scroll()) {
+  body:has(article)::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 2px;
+    z-index: 60;
+    background: var(--highlight);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
+
+  html.dark body:has(article)::before {
+    background: var(--f-accent);
+  }
+
+  @keyframes read-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .prose p {
+    text-align: justify;
+    text-justify: inter-character;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    line-height: 1.8;
+  }
+  .prose pre,
+  .prose blockquote,
+  .prose table {
+    text-align: left;
+  }
+}

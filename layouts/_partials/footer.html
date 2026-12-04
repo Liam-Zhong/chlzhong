@@ -1,0 +1,34 @@
+{{- $author := site.Params.author | default site.Title -}}
+{{- $rssURL := "index.xml" | absURL -}}
+
+<footer class="site-footer colophon">
+    <div class="colophon-copy">
+        {{- with site.Copyright -}}
+            {{ . }}
+        {{- else -}}
+            &copy; {{ now.Year }} <a href="{{ `` | absURL }}">{{ $author }}</a>。
+            保留版权，欢迎
+            <a href="{{ $rssURL }}"
+               rel="alternate"
+               type="application/rss+xml"
+               title="{{ site.Title }} RSS">订阅</a>。
+        {{- end -}}
+    </div>
+
+    <dl class="colophon-list">
+        <div>
+            <dt>正文</dt>
+            <dd>
+                以 <span class="face-kai">自订楷体</span>
+                与 <span class="face-song">自订宋体</span> 排印
+            </dd>
+        </div>
+
+        <div>
+            <dt>装订</dt>
+            <dd>人工撰写，非人工智能</dd>
+        </div>
+    </dl>
+
+    <p class="colophon-note">校对者按：豆老师最美。</p>
+</footer>

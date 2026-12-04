@@ -1,0 +1,38 @@
+{{- /* Archives page: grouped by year with dotted leaders between titles and dates */ -}}
+{{- define "main" -}}
+{{- $digits := dict "0" "〇" "1" "一" "2" "二" "3" "三" "4" "四" "5" "五" "6" "六" "7" "七" "8" "八" "9" "九" -}}
+<article class="book">
+    <header class="book-head">
+        <h1 class="book-title">{{- .Title -}}</h1>
+    </header>
+
+    <hr class="book-rule" />
+
+    {{- with .Content -}}
+    <div class="book-body">{{- . -}}</div>
+    {{- end -}}
+
+    <div class="toc">
+        {{- range (where site.RegularPages "Section" "post").GroupByDate "2006" -}}
+            {{- if ge .Key "2019" -}}
+            {{- $cn := .Key -}}
+            {{- range $k, $v := $digits -}}{{- $cn = replace $cn $k $v -}}{{- end -}}
+            <section class="toc-year">
+                <h2 class="toc-year-title">{{- $cn }} 年</h2>
+                <ol class="toc-list">
+                    {{- range .Pages.ByDate.Reverse -}}
+                    <li>
+                        <a class="toc-row" href="{{ .Permalink }}">
+                            <span class="toc-title">{{- .Title -}}</span>
+                            <span class="toc-leader" aria-hidden="true"></span>
+                            <time class="toc-date" datetime="{{ .Date.Format "2006-01-02" }}">{{- .Date.Format "01-02" -}}</time>
+                        </a>
+                    </li>
+                    {{- end -}}
+                </ol>
+            </section>
+            {{- end -}}
+        {{- end -}}
+    </div>
+</article>
+{{- end -}}

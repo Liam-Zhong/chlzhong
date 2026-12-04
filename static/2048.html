@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8f1e3" />
+  <title>2048 · Notion Faces</title>
+
+  <!-- Prevent dark-mode flash before first paint (synced with blog's localStorage 'dark') -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('dark');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved !== null ? saved === 'true' : prefersDark;
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#252422');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* =========================================================================
+       1. EXACT BLOG TYPOGRAPHY (@font-face from chlzhong.org main.css)
+    ========================================================================= */
+    @font-face {
+      font-family: "Kai Tuffy";
+      font-weight: 400;
+      font-display: swap;
+      src: url("/fonts/Tuffy-Kai.woff2") format("woff2");
+      unicode-range: U+4E00-9FFF, U+3000-303F, U+FF00-FFEF, U+2014, U+2018-2019, U+201C-201D;
+    }
+
+    @font-face {
+      font-family: "Blog-Serif-TC";
+      font-weight: 200 900;
+      font-display: swap;
+      src: url("/fonts/Tuffy-Song.woff2") format("woff2");
+      unicode-range: U+4E00-9FFF, U+3000-303F, U+FF00-FFEF, U+2014, U+2018-2019, U+201C-201D;
+    }
+
+    @font-face {
+      font-family: "Latin Serif";
+      font-weight: 400;
+      font-style: normal;
+      src: local("Georgia"), local("Georgia Regular"), local("Georgia-Regular");
+    }
+
+    @font-face {
+      font-family: "Latin Serif Bold";
+      font-weight: 700;
+      font-style: normal;
+      src: local("Georgia Bold"), local("Georgia-Bold");
+    }
+
+    /* =========================================================================
+       2. EXACT BLOG COLOR TOKENS (Light Linen & Dark Charcoal)
+    ========================================================================= */
+    :root {
+      --bg: #f8f1e3;
+      --fg: #2b1e16;
+      --text: #5b4636;
+      --heading: #2b1e16;
+      --muted: #756351;
+      --line: #e5e5e5;
+      --panel: rgb(0 0 0 / 4%);
+      --panel-hover: rgb(0 0 0 / 8%);
+      --highlight: rgb(234 189 87 / 70%);
+      --btn-bg: #2b1e16;
+      --btn-fg: #f8f1e3;
+
+      /* Game-specific editorial surfaces */
+      --board-bg: #e6dac4;
+      --cell-bg: #efe6d5;
+      --surface-elevated: #fcf7ee;
+      --border: rgb(43 30 22 / 12%);
+      --overlay-bg: rgb(248 241 227 / 88%);
+      --badge-bg: rgb(255 255 255 / 86%);
+      --badge-fg: #2b1e16;
+      --tile-shadow: 0 2px 6px rgb(43 30 22 / 14%), inset 0 1px 0 rgb(255 255 255 / 45%);
+
+      /* Blog font stacks */
+      --zh: "Songti TC", "Blog-Serif-TC", "Kai Tuffy", "Noto Serif CJK SC", serif;
+      --latin: "Iowan Old Style", "Latin Serif", Georgia, "Noto Serif";
+      --latin-bold: "Iowan Old Style", "Latin Serif Bold", Georgia, "Noto Serif";
+      --ui-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+      /* Layout geometry */
+      --board-size: min(calc(100vw - 28px), calc(100dvh - 210px), 440px);
+      --gap: clamp(6px, 1.8vw, 10px);
+      --radius-board: 16px;
+      --radius-tile: 11px;
+    }
+
+    html.dark {
+      --bg: #252422;
+      --fg: #fff;
+      --text: #d1d5db;
+      --heading: #fff;
+      --muted: #a3a3a3;
+      --line: #404040;
+      --panel: rgb(255 255 255 / 8%);
+      --panel-hover: rgb(255 255 255 / 13%);
+      --highlight: rgb(234 189 87 / 45%);
+      --btn-bg: #f8f1e3;
+      --btn-fg: #252422;
+
+      --board-bg: #1b1a18;
+      --cell-bg: #2e2c29;
+      --surface-elevated: #2c2a27;
+      --border: rgb(255 255 255 / 12%);
+      --overlay-bg: rgb(37 36 34 / 90%);
+      --badge-bg: rgb(28 25 23 / 82%);
+      --badge-fg: #f8f1e3;
+      --tile-shadow: 0 3px 10px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 22%);
+    }
+
+    /* =========================================================================
+       3. MOBILE-FIRST BASE (Pixel Chrome & iPhone Safari Safe-Area Polish)
+    ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: var(--latin), var(--zh);
+      line-height: 1.5;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100svh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(14px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app {
+      width: var(--board-size);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 2dvh, 16px);
+    }
+
+    /* =========================================================================
+       4. COMPACT EDITORIAL HEADER & SCORE PILLS
+    ========================================================================= */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      min-width: 0;
+    }
+
+    .game-title {
+      margin: 0;
+      font-family: var(--latin-bold), var(--zh);
+      font-size: clamp(1.22rem, 4.6vw, 1.55rem);
+      font-weight: 700;
+      color: var(--heading);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .game-subtitle {
+      margin: 2px 0 0;
+      font-family: "Kai Tuffy", var(--latin), serif;
+      font-size: clamp(0.75rem, 2.8vw, 0.84rem);
+      color: var(--muted);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scores {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .score-pill {
+      position: relative;
+      min-width: clamp(60px, 16vw, 76px);
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .score-label {
+      display: block;
+      font-family: var(--ui-sans);
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .score-val {
+      display: block;
+      font-family: var(--ui-sans);
+      font-size: clamp(0.92rem, 3.6vw, 1.08rem);
+      font-weight: 800;
+      color: var(--heading);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .score-delta {
+      position: absolute;
+      right: 8px;
+      top: 2px;
+      font-family: var(--ui-sans);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #d97706;
+      pointer-events: none;
+      animation: scorePop 620ms ease-out forwards;
+    }
+
+    @keyframes scorePop {
+      0% { opacity: 1; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(0, -18px, 0); }
+    }
+
+    /* =========================================================================
+       5. 4x4 BOARD & GPU-COMPOSITED PERSISTENT TILE LAYER
+    ========================================================================= */
+    .board-shell {
+      position: relative;
+      width: var(--board-size);
+      aspect-ratio: 1 / 1;
+      padding: var(--gap);
+      border-radius: var(--radius-board);
+      background: var(--board-bg);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 2px 5px rgb(0 0 0 / 6%);
+      touch-action: none;
+      contain: layout style paint;
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-bg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: var(--gap);
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-cell {
+      border-radius: var(--radius-tile);
+      background: var(--cell-bg);
+    }
+
+    .tile-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Outer wrapper handles pure GPU-composited sliding via translate3d */
+    .tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc((100% - 3 * var(--gap)) / 4);
+      height: calc((100% - 3 * var(--gap)) / 4);
+      transform: translate3d(
+        calc(var(--col) * 100% + var(--col) * var(--gap)),
+        calc(var(--row) * 100% + var(--row) * var(--gap)),
+        0
+      );
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      z-index: 2;
+    }
+
+    .tile.is-ghost {
+      z-index: 1;
+    }
+
+    .tile.is-merged {
+      z-index: 3;
+    }
+
+    .tile-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-tile);
+      background: var(--tile-bg);
+      box-shadow: var(--tile-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .tile-2048 .tile-inner,
+    .tile-super .tile-inner {
+      box-shadow:
+        0 0 18px rgb(245 158 11 / 52%),
+        0 2px 8px rgb(43 30 22 / 22%),
+        inset 0 1px 1px rgb(255 255 255 / 65%);
+    }
+
+    .tile.is-new .tile-inner {
+      animation: tileSpawn 165ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .tile.is-merged .tile-inner {
+      animation: tileMerge 195ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes tileSpawn {
+      0% { opacity: 0; transform: scale3d(0.4, 0.4, 1); }
+      100% { opacity: 1; transform: scale3d(1, 1, 1); }
+    }
+
+    @keyframes tileMerge {
+      0% { transform: scale3d(0.84, 0.84, 1); }
+      55% { transform: scale3d(1.09, 1.09, 1); }
+      100% { transform: scale3d(1, 1, 1); }
+    }
+
+    /* Portrait frame inside each tile */
+    .tile-art {
+      width: 86%;
+      height: 86%;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tile-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Custom uploaded PNG/WebP mode: tint white paper & crop watermark/digits */
+    .tile-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 46%;
+      transform: scale(1.35);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      display: block;
+    }
+
+    .tile-badge {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: var(--badge-bg);
+      color: var(--badge-fg);
+      font-family: var(--ui-sans);
+      font-size: clamp(0.6rem, 2.2vw, 0.7rem);
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+    }
+
+    .tile-1024 .tile-badge,
+    .tile-2048 .tile-badge,
+    .tile-super .tile-badge {
+      padding: 1px 4px;
+      font-size: clamp(0.56rem, 2vw, 0.64rem);
+    }
+
+    /* =========================================================================
+       6. ACTION BAR (Compact Single-Screen Footer Controls)
+    ========================================================================= */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--fg);
+      font-family: var(--ui-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 140ms ease, transform 90ms ease, opacity 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--panel-hover);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border-color: transparent;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.9;
+      background: var(--btn-bg);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+      min-width: 40px;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .undo-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--highlight);
+      color: var(--fg);
+      font-size: 0.68rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shortcut-hint {
+      margin: 0;
+      text-align: center;
+      font-family: var(--ui-sans);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .shortcut-hint {
+        display: none;
+      }
+    }
+
+    /* =========================================================================
+       7. IN-BOARD OVERLAYS (Win / Game Over)
+    ========================================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      border-radius: var(--radius-board);
+      background: var(--overlay-bg);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-title {
+      margin: 0;
+      font-family: var(--latin-bold), var(--zh);
+      font-size: 1.65rem;
+      color: var(--heading);
+    }
+
+    .overlay-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text);
+      max-width: 260px;
+    }
+
+    .overlay-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* =========================================================================
+       8. EVOLUTION GUIDE MODAL / DRAWER
+    ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgb(0 0 0 / 48%);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: min(82dvh, 620px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 18px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: 0 18px 40px rgb(0 0 0 / 28%);
+      transform: translate3d(0, 18px, 0);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-sheet {
+      transform: translate3d(0, 0, 0);
+    }
+
+    @media (min-width: 520px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title-group h2 {
+      margin: 0;
+      font-family: var(--latin-bold), var(--zh);
+      font-size: 1.15rem;
+      color: var(--heading);
+    }
+
+    .modal-progress {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--ui-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .guide-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1.5px solid transparent;
+      transition: opacity 200ms ease, filter 200ms ease, border-color 200ms ease;
+    }
+
+    .guide-card.locked {
+      opacity: 0.42;
+      filter: grayscale(0.65);
+      border-style: dashed;
+      border-color: var(--border);
+    }
+
+    .guide-card.highest {
+      border-color: var(--heading);
+      background: var(--panel-hover);
+    }
+
+    .guide-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 9px;
+      background: var(--tile-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: var(--tile-shadow);
+    }
+
+    .guide-thumb .tile-art {
+      width: 86%;
+      height: 86%;
+    }
+
+    .guide-thumb .tile-badge {
+      bottom: 3px;
+      right: 3px;
+      font-size: 0.58rem;
+      padding: 1px 4px;
+      border-radius: 5px;
+    }
+
+    .guide-name {
+      font-family: var(--ui-sans);
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: var(--text);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .modal-footer-keys {
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: var(--ui-sans);
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* =========================================================================
+       9. REDUCED MOTION ACCESSIBILITY
+    ========================================================================= */
+    @media (prefers-reduced-motion: reduce) {
+      .tile,
+      .overlay,
+      .modal-backdrop,
+      .modal-sheet,
+      .btn {
+        transition: none !important;
+      }
+      .tile.is-new .tile-inner,
+      .tile.is-merged .tile-inner,
+      .score-delta {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       SHARED SVG SYMBOL SPRITE SHEET (11 Colored Notion-Style Faces)
+       Defined once in the DOM; every tile renders via <use href="#face-VALUE"/>
+  ========================================================================= -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <!-- Shared stipple patterns -->
+      <pattern id="stipple-soft" width="5" height="5" patternUnits="userSpaceOnUse">
+        <circle cx="1.2" cy="1.2" r="0.65" fill="#2b1e16" opacity="0.45" />
+        <circle cx="3.7" cy="3.7" r="0.6" fill="#2b1e16" opacity="0.45" />
+      </pattern>
+      <pattern id="stipple-puff" width="4" height="4" patternUnits="userSpaceOnUse">
+        <rect width="4" height="4" fill="#3a2f2a" />
+        <circle cx="1.2" cy="1.2" r="0.7" fill="#5e4d44" />
+        <circle cx="3.1" cy="3.1" r="0.65" fill="#1e1815" />
+      </pattern>
+
+      <!-- 2: Spiky flame-hair smiling face (terracotta hair accents) -->
+      <symbol id="face-2" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M34 27 C33 20 37 16 39.5 14 C40.5 20 37.5 24 34 27 Z" fill="#e07a5f" stroke-width="2.4" />
+          <path d="M68 22 C71 16 76 13 79 12 C77 18 73 21 68 22 Z" fill="#e07a5f" stroke-width="2.4" />
+          <path d="M32 55 C22 50 23 36 30 29 C29 36 32 37 35 34 C38 24 46 19 49 17 C47 25 49 27 52 26 C57 19 65 16 67 15 C64 24 65 27 69 26 C74 22 79 20 82 19 C79 29 75 34 72 36 C77 35 82 34 86 33 C81 45 73 53 66 56 Z" fill="#d96b43" stroke-width="3" />
+          <path d="M34 54 C28 53 27 63 34 65" fill="#fffaf0" stroke-width="3" />
+          <path d="M66 53 C72 52 73 62 66 64" fill="#fffaf0" stroke-width="3" />
+          <path d="M34 49 C34 71 42 82 50 82 C58 82 66 71 66 51 C66 43 56 42 46 39 C40 37 34 42 34 49 Z" fill="#fffaf0" stroke-width="3" />
+          <path d="M40 33 C45 46 56 50 67 49" stroke-width="3" />
+          <path d="M39 50 L47 51 M52 50 L60 49" stroke-width="3.2" />
+          <path d="M40 57 C42 55 45 55 47 56 M53 56 C55 54.5 58 54.5 60 56" stroke-width="2.6" />
+          <ellipse cx="45" cy="59" rx="2.2" ry="3.2" fill="#1c1917" stroke="none" />
+          <ellipse cx="57" cy="58.5" rx="2.2" ry="3.2" fill="#1c1917" stroke="none" />
+          <ellipse cx="39" cy="66" rx="3.4" ry="1.8" fill="#f2a68d" opacity="0.65" stroke="none" />
+          <ellipse cx="61" cy="66" rx="3.4" ry="1.8" fill="#f2a68d" opacity="0.65" stroke="none" />
+          <path d="M49 54 L49 65 C49 67 51 67 52 66" stroke-width="2.6" />
+          <path d="M45.5 71 C47.5 76 52.5 76 54.5 71" stroke-width="2.8" />
+        </g>
+      </symbol>
+
+      <!-- 4: Double afro-puffs with X-eyes & cat whiskers (blush cheeks) -->
+      <symbol id="face-4" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M34 52 C23 50 18 42 20 34 C17 28 21 21 28 20 C31 14 40 15 43 22 C47 21 53 21 57 22 C60 15 69 14 72 20 C79 21 83 28 80 34 C82 42 77 50 66 52 Z" fill="url(#stipple-puff)" stroke-width="3" />
+          <path d="M33 52 C26 52 26 63 34 65" fill="#fffdf7" stroke-width="3" />
+          <path d="M67 52 C74 52 74 63 66 65" fill="#fffdf7" stroke-width="3" />
+          <path d="M25 69 C28 69 31 67 33 65 M27 73 C30 72 33 70 34 68" stroke-width="2.3" />
+          <path d="M75 69 C72 69 69 67 67 65 M73 73 C70 72 67 70 66 68" stroke-width="2.3" />
+          <path d="M34 48 C34 68 41 80 50 80 C59 80 66 68 66 48 C66 36 58 32 50 32 C42 32 34 36 34 48 Z" fill="#fffdf7" stroke-width="3" />
+          <ellipse cx="39" cy="64" rx="4" ry="2.4" fill="#f29ca3" opacity="0.7" stroke="none" />
+          <ellipse cx="61" cy="64" rx="4" ry="2.4" fill="#f29ca3" opacity="0.7" stroke="none" />
+          <path d="M39 46 L47 46 M53 46 L61 46" stroke-width="2.6" />
+          <path d="M40 50 L46 57 M46 50 L40 57" stroke-width="2.8" />
+          <path d="M54 50 L60 57 M60 50 L54 57" stroke-width="2.8" />
+          <path d="M49.5 56 C47.5 59 47.5 62 50.5 62" stroke-width="2.6" />
+          <path d="M45 69 C47.5 71 50 70 50 67 C50 70 52.5 71 55 69" stroke-width="2.6" />
+          <path d="M35.5 60 L43.5 62 M35.5 66 L43.5 65" stroke-width="2.3" />
+          <path d="M64.5 60 L56.5 62 M64.5 66 L56.5 65" stroke-width="2.3" />
+        </g>
+      </symbol>
+
+      <!-- 8: Dotted helmet winking face biting a coral flower stem -->
+      <symbol id="face-8" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M32 50 C26 50 26 60 33 61" fill="#fffdf7" stroke-width="3" />
+          <path d="M31 53 C28 32 34 19 52 19 C70 19 75 31 73 48 C72 58 67 66 63 72 L57 70 C61 62 63 54 63 45 L34 45 Z" fill="#23395b" stroke-width="3" />
+          <ellipse cx="47" cy="23" rx="3.2" ry="1.8" fill="#fef3c7" stroke="none" />
+          <ellipse cx="57" cy="23" rx="3" ry="1.8" fill="#fef3c7" stroke="none" />
+          <circle cx="38" cy="36" r="2.7" fill="#fef3c7" stroke="none" />
+          <circle cx="46" cy="35" r="2.7" fill="#fef3c7" stroke="none" />
+          <circle cx="54" cy="35" r="2.7" fill="#fef3c7" stroke="none" />
+          <circle cx="62" cy="36.5" r="2.6" fill="#fef3c7" stroke="none" />
+          <circle cx="69" cy="39" r="2.2" fill="#fef3c7" stroke="none" />
+          <path d="M34 45 L62 45 C63 63 58 76 48 76 C38 76 34 64 34 45 Z" fill="#fffdf7" stroke-width="3" />
+          <path d="M62 50 C67 50 67 59 61 60" fill="#fffdf7" stroke-width="2.8" />
+          <path d="M37 49 C40 47 43 47 46 49 M51 48 C54 46 57 46 59 48" stroke-width="2.4" />
+          <path d="M38 55 C40.5 58 44 58 46.5 55 M37 56 L35 58 M39 58 L37.5 60" stroke-width="2.4" />
+          <path d="M51 54 C53.5 52 56.5 52 58.5 54" stroke-width="2.4" />
+          <circle cx="55" cy="56" r="2.3" fill="#1c1917" stroke="none" />
+          <path d="M48 56 L47 64 L49.5 65" stroke-width="2.5" />
+          <path d="M26 71 C38 66 56 67 71 75" stroke="#2f7d4a" stroke-width="3" />
+          <path d="M39 67 L40.5 64.5 M45 68 L44 70.5 M52 67 L53.5 64.5" stroke="#2f7d4a" stroke-width="2.2" />
+          <path d="M71 75 C73 70 81 70 81 76 C84 78 82 85 76 84 C73 89 65 86 67 79 Z" fill="#f06a5b" stroke-width="2.8" />
+          <circle cx="74.5" cy="78" r="2.2" fill="#fde047" stroke="none" />
+        </g>
+      </symbol>
+
+      <!-- 16: Curly dark hair with red clown nose & cyan teardrop -->
+      <symbol id="face-16" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M27 56 C18 52 17 41 24 36 C19 29 25 23 32 27 C37 15 51 12 58 21 C67 24 72 32 71 42 C79 44 82 54 75 61 C81 69 75 79 65 78 C60 85 48 84 44 79 C36 86 25 83 25 74 C17 72 17 61 27 56 Z" fill="#2b2135" stroke-width="2.8" />
+          <path d="M46 21 C44 26 44 31 45 35" stroke="#c4b5fd" stroke-width="2.6" />
+          <path d="M31 53 C25 53 25 63 32 64" fill="#e7d9ce" stroke-width="2.8" />
+          <path d="M69 52 C75 52 75 62 68 63" fill="#e7d9ce" stroke-width="2.8" />
+          <path d="M33 48 C33 69 40 80 50 80 C60 80 67 69 67 48 C67 36 60 32 52 33 C47 40 39 44 33 48 Z" fill="#e7d9ce" stroke-width="3" />
+          <path d="M33 48 C33 69 40 80 50 80 C60 80 67 69 67 48 C67 36 60 32 52 33 C47 40 39 44 33 48 Z" fill="url(#stipple-soft)" stroke="none" />
+          <path d="M40 46 L48 52 M60 45 L52 52" stroke-width="3.2" />
+          <path d="M39 56 L45 56 M55 56 L61 56" stroke-width="2.6" />
+          <path d="M58 57 C55 64 55 70 59 70 C63 70 63 64 58 57 Z" fill="#4cc3f7" stroke-width="2.5" />
+          <circle cx="48" cy="63" r="5.6" fill="#e5484d" stroke-width="2.4" />
+          <circle cx="49.8" cy="61.2" r="1.4" fill="#fff" stroke="none" />
+          <path d="M45 73 C46 71 48 72 49.5 73 C51 72 53 71 54 73 M46 76 L46 72 M53 76 L53 72" stroke-width="2.3" />
+        </g>
+      </symbol>
+
+      <!-- 32: Crimson headband & bearded serious face -->
+      <symbol id="face-32" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="72" cy="52" r="4.8" fill="#c63b3b" stroke-width="2.5" />
+          <path d="M72 54 C74 63 73 72 68 79 C65 77 65 73 66 68 L67 54 Z" fill="#c63b3b" stroke-width="2.6" />
+          <path d="M32 54 C25 53 25 65 34 66" fill="#f7e7d3" stroke-width="3" />
+          <path d="M68 54 C75 53 75 65 66 66" fill="#f7e7d3" stroke-width="3" />
+          <ellipse cx="50" cy="54" rx="18" ry="25" fill="#f7e7d3" stroke-width="3" />
+          <ellipse cx="50" cy="54" rx="18" ry="25" fill="url(#stipple-soft)" stroke="none" />
+          <path d="M29 46 C32 41 37 41 41 42 C45 39 51 39 55 41 C60 39 66 41 70 46 C71 49 69 51 66 50 C56 47 43 47 32 51 C29 52 27 49 29 46 Z" fill="#c63b3b" stroke-width="2.8" />
+          <path d="M38 53 C41 51 44 51 46 53 C47 50 50 49 52 50 M53 51 C56 49 60 50 63 52" stroke-width="2.6" />
+          <path d="M38 56 L45 56 M55 56 L62 56" stroke-width="2.4" />
+          <circle cx="42" cy="57.5" r="2.2" fill="#1c1917" stroke="none" />
+          <circle cx="58" cy="57.5" r="2.2" fill="#1c1917" stroke="none" />
+          <path d="M50 55 L48 64 C48 66 51 66 52 65" stroke-width="2.6" />
+          <path d="M46 70 L45.5 72 M48.5 69.5 L48.5 72 M51.5 69.5 L51.5 72 M54 70 L54.5 72" stroke-width="2.1" />
+          <path d="M38 69 L37 73 M41 72 L40.5 76 M45 74 L45 78 M49 75 L49 79 M53 74.5 L53.5 78.5 M57 73 L58 77 M61 70 L62 74 M64 66 L65 70" stroke-width="2.3" />
+        </g>
+      </symbol>
+
+      <!-- 64: Glasses, festive striped party hat & party blower -->
+      <symbol id="face-64" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M31 54 C28 49 29 44 31 41 C28 36 28 30 33 27 C37 24 43 25 47 26 C52 24 58 24 63 26 C69 27 72 32 70 38 C72 43 71 49 68 54 Z" fill="#4a3728" stroke-width="3" />
+          <path d="M53 33 L73 14 L67 40 Z" fill="#e85d75" stroke-width="2.8" />
+          <path d="M58 28 L69 26" stroke="#fff" stroke-width="3.2" />
+          <path d="M61 23 L70 21" stroke="#3b82f6" stroke-width="3" />
+          <path d="M56 33 L67 34" stroke="#fde047" stroke-width="3" />
+          <path d="M73 14 C77 15 79 18 81 17 M73 14 C75 19 76 21 78 21" stroke="#e85d75" stroke-width="2.4" />
+          <path d="M32 54 C26 54 26 64 33 66" fill="#fffdf7" stroke-width="3" />
+          <path d="M68 54 C74 54 74 64 67 66" fill="#fffdf7" stroke-width="3" />
+          <path d="M33 48 C33 68 41 79 50 79 C59 79 67 68 67 48 C67 38 60 35 50 35 C40 35 33 38 33 48 Z" fill="#fffdf7" stroke-width="3" />
+          <path d="M37 47 L46 47 M53 47 L62 47" stroke-width="4" />
+          <rect x="34.5" y="50" width="13.5" height="12" rx="2.2" fill="#e0f2fe" stroke-width="2.8" />
+          <rect x="52" y="50" width="13.5" height="12" rx="2.2" fill="#e0f2fe" stroke-width="2.8" />
+          <path d="M48 54 L52 54" stroke-width="2.8" />
+          <ellipse cx="42" cy="56.5" rx="3.2" ry="4" fill="#1c1917" stroke="none" />
+          <circle cx="43.2" cy="55" r="1.2" fill="#fff" stroke="none" />
+          <ellipse cx="58" cy="56.5" rx="3.2" ry="4" fill="#1c1917" stroke="none" />
+          <circle cx="59.2" cy="55" r="1.2" fill="#fff" stroke="none" />
+          <circle cx="51.5" cy="70" r="2" fill="#1c1917" stroke="none" />
+          <path d="M46 65 C44 62 48 59 50 62 C51 64 50 66 49 67 L49.5 84 C49.5 87 45.5 87 45.5 84 L46.5 67 Z" fill="#3b82f6" stroke-width="2.6" />
+        </g>
+      </symbol>
+
+      <!-- 128: Surprised face with amber pencil tucked by ear -->
+      <symbol id="face-128" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M31 54 C24 53 24 65 32 67" fill="#fff8f0" stroke-width="3" />
+          <ellipse cx="50" cy="54" rx="19" ry="26" fill="#fff8f0" stroke-width="3" />
+          <ellipse cx="50" cy="54" rx="19" ry="26" fill="url(#stipple-soft)" stroke="none" />
+          <path d="M34 38 C39 42 46 43 52 42 C57 41 62 39 66 41 C63 31 57 27 50 27 C43 27 37 31 34 38 Z" fill="#3b2f2f" stroke-width="3" />
+          <path d="M55 41 L63 38 L82 46 C84 47 84 51 82 53 L79 56 L59 46 Z" fill="#f2a93b" stroke-width="2.8" />
+          <path d="M77 44 L82 46 C84 47 84 51 82 53 L79 56 L74 53.5 Z" fill="#f48fb1" stroke-width="2.4" />
+          <path d="M55 41 L61 40 L60 45 Z" fill="#1c1917" stroke="none" />
+          <path d="M68 53 C75 52 76 64 68 67" fill="#fff8f0" stroke-width="3" />
+          <path d="M37 49 C40 46.5 44 46.5 47 49 M53 49 C56 46.5 60 46.5 63 49" stroke-width="2.8" />
+          <ellipse cx="42" cy="57" rx="3.2" ry="6" fill="#1c1917" stroke="none" />
+          <ellipse cx="58" cy="57" rx="3.2" ry="6" fill="#1c1917" stroke="none" />
+          <path d="M49 54 L47 64 L50 67" stroke-width="2.8" />
+          <ellipse cx="50" cy="73" rx="4.2" ry="2.7" fill="#1c1917" stroke="none" />
+        </g>
+      </symbol>
+
+      <!-- 256: Bunny ears, curly hair, closed eyes & round nose -->
+      <symbol id="face-256" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M33 61 C25 60 23 52 29 47 C26 41 31 34 38 35 C43 27 54 27 59 33 C67 31 74 37 72 44 C78 48 77 56 71 60 C79 64 81 74 75 79 C77 85 71 89 63 86 C57 86 53 81 56 75 Z" fill="#fffdf9" stroke-width="3" />
+          <path d="M42 38 C32 31 27 21 31 17 C36 14 45 22 46 37 Z" fill="#fffdf9" stroke-width="3" />
+          <path d="M35 22 C37 20 41 25 43 34 C38 30 34 25 35 22 Z" fill="#f48fb1" stroke="none" />
+          <path d="M52 37 C53 22 61 13 66 16 C70 19 64 31 54 38 Z" fill="#fffdf9" stroke-width="3" />
+          <path d="M63 21 C61 19 57 25 55 34 C60 30 64 24 63 21 Z" fill="#f48fb1" stroke="none" />
+          <path d="M35 55 C29 55 29 65 36 66" fill="#d9c6be" stroke-width="2.8" />
+          <path d="M64 53 C70 53 70 63 63 65" fill="#d9c6be" stroke-width="2.8" />
+          <path d="M36 48 C36 68 43 79 51 79 C59 79 64 68 64 50 C61 46 54 44 48 41 C43 39 38 43 36 48 Z" fill="#d9c6be" stroke-width="3" />
+          <path d="M36 48 C36 68 43 79 51 79 C59 79 64 68 64 50 C61 46 54 44 48 41 C43 39 38 43 36 48 Z" fill="url(#stipple-soft)" stroke="none" />
+          <path d="M40 50 L45 50.5 M53 50.5 L58 50" stroke-width="2.4" />
+          <path d="M40 56 C42 59 45.5 59 47.5 56 M41 58 L39.5 60" stroke-width="2.6" />
+          <path d="M52.5 56 C54.5 59 58 59 60 56 M59 58 L60.5 60" stroke-width="2.6" />
+          <circle cx="49.5" cy="64" r="5" fill="#d84b6b" stroke-width="2" />
+          <circle cx="51" cy="62.5" r="1.3" fill="#fff" stroke="none" />
+          <ellipse cx="50" cy="72.5" rx="3.8" ry="2.2" fill="#1c1917" stroke="none" />
+        </g>
+      </symbol>
+
+      <!-- 512: Golden-accented turban with scrunched > < eyes & bold brow -->
+      <symbol id="face-512" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M31 55 C23 42 29 19 50 18 C71 18 79 38 71 56 C65 48 56 42 50 38 C43 42 36 48 31 55 Z" fill="#e6b34a" stroke-width="3.2" />
+          <path d="M47 18 C48 28 50 35 53 41 M29 36 C35 28 43 27 48 29 M29 45 C36 37 43 35 49 36" stroke-width="2.6" />
+          <path d="M42 42 L50 36 L58 42 Z" fill="#1c1917" stroke="none" />
+          <circle cx="50" cy="30" r="3.2" fill="#d94f3d" stroke="#1c1917" stroke-width="2" />
+          <path d="M32 54 C25 54 25 65 33 67" fill="#d8c0a8" stroke-width="3" />
+          <path d="M68 54 C75 54 75 65 67 67" fill="#d8c0a8" stroke-width="3" />
+          <path d="M33 52 C33 72 41 83 50 83 C59 83 67 72 67 52 C63 45 56 41 50 40 C44 41 37 45 33 52 Z" fill="#d8c0a8" stroke-width="3" />
+          <path d="M33 52 C33 72 41 83 50 83 C59 83 67 72 67 52 C63 45 56 41 50 40 C44 41 37 45 33 52 Z" fill="url(#stipple-soft)" stroke="none" />
+          <path d="M38 52 C43 49 47 50 50 50 C53 50 57 49 62 52 C60 54 40 54 38 52 Z" fill="#1c1917" stroke-width="2.5" />
+          <path d="M39 58 L45 60.5 L39 63 M61 58 L55 60.5 L61 63" stroke-width="3" />
+          <path d="M49 58 L46.5 67 C46.5 69 49.5 70 51.5 68.5 C52.5 67.8 51.5 66.5 50.5 67.5" stroke-width="2.5" />
+          <path d="M45 74.5 C47.5 72.5 52.5 72.5 55 74.5 C52.5 78 47.5 78 45 74.5 Z" fill="#1c1917" stroke-width="1.5" />
+        </g>
+      </symbol>
+
+      <!-- 1024: Calm face smoking a warm mahogany curved pipe -->
+      <symbol id="face-1024" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M26 67 C24 62 28 59 27 54 M32 66 C31 62 34 60 33 56" stroke="#fff" stroke-width="2" opacity="0.85" />
+          <path d="M34 52 C28 52 28 62 35 63" fill="#f8efe2" stroke-width="3" />
+          <path d="M66 52 C72 52 72 62 65 63" fill="#f8efe2" stroke-width="3" />
+          <path d="M32 50 C30 39 35 32 41 31 C45 24 57 22 61 29 C68 29 73 37 72 47 C68 49 65 44 63 39 C56 39 45 38 39 39 Z" fill="#3a455e" stroke-width="3" />
+          <path d="M35 46 C35 66 42 78 51 78 C60 78 66 67 66 49 C62 47 59 42 58 34 C52 36 45 36 41 34 C38 38 35 42 35 46 Z" fill="#f8efe2" stroke-width="3" />
+          <path d="M35 46 C35 66 42 78 51 78 C60 78 66 67 66 49 C62 47 59 42 58 34 C52 36 45 36 41 34 C38 38 35 42 35 46 Z" fill="url(#stipple-soft)" stroke="none" />
+          <path d="M39 48 L47 48.5 M52 48.5 L60 48" stroke-width="2.5" />
+          <path d="M40 53 L47 53 M53 53 L60 53" stroke-width="2.6" />
+          <ellipse cx="44" cy="55.5" rx="1.9" ry="2.6" fill="#1c1917" stroke="none" />
+          <ellipse cx="56" cy="55.5" rx="1.9" ry="2.6" fill="#1c1917" stroke="none" />
+          <path d="M49 53 L47.5 61 C47.5 63 49.5 64 51 63.5" stroke-width="2.5" />
+          <path d="M45 69 L53 69 M53 67.5 L53 70.5" stroke-width="2.5" />
+          <path d="M48 69 C41 69 37 74 34 80 C32 84 25 84 24 77 L24 74 C27 72 32 72 34 74 L35 76 C38 71 42 68 48 69 Z" fill="#8c4327" stroke-width="2.5" />
+          <ellipse cx="29" cy="74" rx="4.4" ry="1.8" fill="#fef3c7" stroke="#1c1917" stroke-width="2" />
+        </g>
+      </symbol>
+
+      <!-- 2048: Crowned Golden Master Notion Face with sparkles -->
+      <symbol id="face-2048" viewBox="0 0 100 100">
+        <g fill="none" stroke="#1c1917" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 27 L23 21 L25 27 L31 29 L25 31 L23 37 L21 31 L15 29 Z" fill="#fffbeb" stroke-width="2" />
+          <path d="M77 22 L78.8 17 L80.6 22 L85.5 23.8 L80.6 25.6 L78.8 30.5 L77 25.6 L72 23.8 Z" fill="#fffbeb" stroke-width="2" />
+          <circle cx="24" cy="45" r="2" fill="#fffbeb" stroke="none" />
+          <circle cx="77" cy="41" r="2" fill="#fffbeb" stroke="none" />
+          <path d="M35 34 L32 17 L43 24 L50 13 L57 24 L68 17 L65 34 Z" fill="#fde047" stroke-width="3" />
+          <circle cx="50" cy="26.5" r="2.3" fill="#e5484d" stroke="#1c1917" stroke-width="1.5" />
+          <circle cx="40.5" cy="27.5" r="1.7" fill="#3b82f6" stroke="#1c1917" stroke-width="1.3" />
+          <circle cx="59.5" cy="27.5" r="1.7" fill="#3b82f6" stroke="#1c1917" stroke-width="1.3" />
+          <path d="M33 55 C27 55 27 65 34 66" fill="#fffdf7" stroke-width="3" />
+          <path d="M67 55 C73 55 73 65 66 66" fill="#fffdf7" stroke-width="3" />
+          <path d="M33 52 C31 40 38 33 50 33 C62 33 69 40 67 52" fill="#2b1e16" stroke-width="3" />
+          <path d="M34 50 C34 70 41 82 50 82 C59 82 66 70 66 50 C62 44 56 41 50 42 C44 41 38 44 34 50 Z" fill="#fffdf7" stroke-width="3" />
+          <path d="M40 57 C41.5 53.5 45.5 53.5 47 57 M53 57 C54.5 53.5 58.5 53.5 60 57" stroke-width="3" />
+          <ellipse cx="39.5" cy="63.5" rx="3.6" ry="2" fill="#f59e0b" opacity="0.45" stroke="none" />
+          <ellipse cx="60.5" cy="63.5" rx="3.6" ry="2" fill="#f59e0b" opacity="0.45" stroke="none" />
+          <path d="M50 56 L49 62.5 L51 63" stroke-width="2.4" />
+          <path d="M43 68 C45 75 55 75 57 68 Z" fill="#1c1917" stroke-width="2.4" />
+          <path d="M46 71.5 C48.5 70.5 51.5 70.5 54 71.5" stroke="#fff" stroke-width="2" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="app">
+    <!-- COMPACT HEADER -->
+    <header class="header">
+      <div class="title-wrap">
+        <h1 class="game-title">2048 · Notion Faces</h1>
+        <p class="game-subtitle">Merge portraits to unlock 2048</p>
+      </div>
+      <div class="scores">
+        <div class="score-pill" id="score-pill">
+          <span class="score-label">Score</span>
+          <span class="score-val" id="score">0</span>
+        </div>
+        <div class="score-pill">
+          <span class="score-label">Best</span>
+          <span class="score-val" id="best-score">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 4x4 GAME BOARD -->
+    <section class="board-shell" id="board" aria-label="2048 Game Board">
+      <div class="board-inner">
+        <div class="grid-bg" aria-hidden="true">
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        </div>
+        <div class="tile-layer" id="tile-layer"></div>
+      </div>
+
+      <!-- WIN OVERLAY -->
+      <div class="overlay" id="overlay-win" role="dialog" aria-modal="false" aria-labelledby="win-title">
+        <h2 class="overlay-title" id="win-title">2048 Reached!</h2>
+        <p class="overlay-desc">You unlocked the Crowned Master Notion Face. Continue playing for a higher score?</p>
+        <div class="overlay-actions">
+          <button type="button" class="btn btn-primary" id="btn-keep">Keep Playing</button>
+          <button type="button" class="btn" id="btn-win-new">New Game</button>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div class="overlay" id="overlay-over" role="dialog" aria-modal="false" aria-labelledby="over-title">
+        <h2 class="overlay-title" id="over-title">No Moves Left</h2>
+        <p class="overlay-desc" id="over-desc">Final score: 0</p>
+        <div class="overlay-actions">
+          <button type="button" class="btn btn-primary" id="btn-over-undo">Undo Last Move</button>
+          <button type="button" class="btn" id="btn-over-new">Try Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPACT ACTION BAR -->
+    <nav class="action-bar" aria-label="Game controls">
+      <div class="action-group">
+        <button type="button" class="btn btn-primary" id="btn-new" title="New Game (R)">New</button>
+        <button type="button" class="btn" id="btn-undo" disabled title="Undo (Z / Ctrl+Z)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
+          <span>Undo</span>
+          <span class="undo-count" id="undo-count" hidden>0</span>
+        </button>
+      </div>
+      <div class="action-group">
+        <button type="button" class="btn" id="btn-guide" aria-haspopup="dialog" aria-controls="guide-modal" title="Evolution Guide (G)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Guide</span>
+        </button>
+        <button type="button" class="btn btn-icon" id="btn-theme" aria-label="Toggle dark mode" title="Toggle Dark Mode">
+          <svg id="icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </nav>
+
+    <p class="shortcut-hint">Arrows / WASD / HJKL to move · Z undo · G guide · R restart</p>
+    <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <!-- EVOLUTION GUIDE MODAL / DRAWER -->
+  <div class="modal-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-hidden="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 id="guide-title">Evolution Guide</h2>
+          <span class="modal-progress" id="guide-progress">Unlocked 0 / 11</span>
+        </div>
+        <button type="button" class="btn btn-icon" id="btn-guide-close" aria-label="Close guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="guide-grid" id="guide-grid"></div>
+      <p class="modal-footer-keys">Shortcuts: Arrows / WASD / HJKL · Z Undo · R New · G Guide · Esc Close</p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =======================================================================
+         1. CUSTOM BLOG IMAGE SWITCH
+         Set USE_CUSTOM_IMAGES = true and place your 11 WebP/PNG Notion Face
+         images in static/images/2048/ on your Hugo blog. Images preload
+         automatically with decoding="async", circular crop/scale to hide the
+         Notion badge & bottom digits, and mix-blend-mode: multiply tinting.
+      ======================================================================= */
+      const USE_CUSTOM_IMAGES = false;
+      const CUSTOM_IMAGE_MAP = {
+        2: "/images/2048/2.webp",
+        4: "/images/2048/4.webp",
+        8: "/images/2048/8.webp",
+        16: "/images/2048/16.webp",
+        32: "/images/2048/32.webp",
+        64: "/images/2048/64.webp",
+        128: "/images/2048/128.webp",
+        256: "/images/2048/256.webp",
+        512: "/images/2048/512.webp",
+        1024: "/images/2048/1024.webp",
+        2048: "/images/2048/2048.webp"
+      };
+
+      /* =======================================================================
+         2. TIER METADATA (11 Harmonized Editorial Pastel / Jewel Tiles)
+      ======================================================================= */
+      const TIERS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
+      const TILE_META = {
+        2:    { bg: "#f5ead6", name: "Flame Hair" },
+        4:    { bg: "#d7eadc", name: "Cat Puffs" },
+        8:    { bg: "#cde4f5", name: "Helmet Flower" },
+        16:   { bg: "#e2d4f0", name: "Clown Tear" },
+        32:   { bg: "#f0d7a7", name: "Headband Sage" },
+        64:   { bg: "#fae596", name: "Party Hat" },
+        128:  { bg: "#f7c5b2", name: "Pencil Idea" },
+        256:  { bg: "#f4c7d7", name: "Bunny Ears" },
+        512:  { bg: "#b5e2dc", name: "Turban Scrunch" },
+        1024: { bg: "#b9c6e8", name: "Pipe Thinker" },
+        2048: { bg: "linear-gradient(135deg, #fde08d 0%, #f5b942 52%, #e0911b 100%)", name: "Golden Master" }
+      };
+
+      /* =======================================================================
+         3. SAFE STORAGE & BLOG THEME SYNC (matches header.html 'dark' key)
+      ======================================================================= */
+      const STATE_KEY = "notion2048_state_v2";
+      const BEST_KEY = "notion2048_best_v2";
+      const MAX_UNDO = 5;
+      const GRID_SIZE = 4;
+
+      function storageGet(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+      function storageSet(key, val) {
+        try { localStorage.setItem(key, val); } catch {}
+      }
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      const btnTheme = document.getElementById("btn-theme");
+      const iconTheme = document.getElementById("icon-theme");
+      const darkMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+      const SUN_PATHS = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+      const MOON_PATHS = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+      function setDark(isDark, persist = true) {
+        document.documentElement.classList.toggle("dark", isDark);
+        if (metaTheme) metaTheme.setAttribute("content", isDark ? "#252422" : "#f8f1e3");
+        iconTheme.innerHTML = isDark ? SUN_PATHS : MOON_PATHS;
+        if (persist) storageSet("dark", String(isDark));
+      }
+
+      // Sync icon with initial state set by head script
+      setDark(document.documentElement.classList.contains("dark"), false);
+
+      btnTheme.addEventListener("click", () => {
+        setDark(!document.documentElement.classList.contains("dark"), true);
+      });
+
+      if (darkMedia && darkMedia.addEventListener) {
+        darkMedia.addEventListener("change", (e) => {
+          setDark(e.matches, true);
+        });
+      }
+
+      // Preload custom images when enabled
+      if (USE_CUSTOM_IMAGES) {
+        TIERS.forEach((v) => {
+          if (CUSTOM_IMAGE_MAP[v]) {
+            const preload = new Image();
+            preload.decoding = "async";
+            preload.src = CUSTOM_IMAGE_MAP[v];
+          }
+        });
+      }
+
+      /* =======================================================================
+         4. DOM REFERENCES & GAME STATE
+      ======================================================================= */
+      const boardEl = document.getElementById("board");
+      const tileLayerEl = document.getElementById("tile-layer");
+      const scoreEl = document.getElementById("score");
+      const scorePillEl = document.getElementById("score-pill");
+      const bestScoreEl = document.getElementById("best-score");
+      const liveStatusEl = document.getElementById("live-status");
+
+      const btnNew = document.getElementById("btn-new");
+      const btnUndo = document.getElementById("btn-undo");
+      const undoCountEl = document.getElementById("undo-count");
+      const btnGuide = document.getElementById("btn-guide");
+      const btnGuideClose = document.getElementById("btn-guide-close");
+      const guideModal = document.getElementById("guide-modal");
+      const guideGridEl = document.getElementById("guide-grid");
+      const guideProgressEl = document.getElementById("guide-progress");
+
+      const overlayWin = document.getElementById("overlay-win");
+      const overlayOver = document.getElementById("overlay-over");
+      const overDescEl = document.getElementById("over-desc");
+      const btnKeep = document.getElementById("btn-keep");
+      const btnWinNew = document.getElementById("btn-win-new");
+      const btnOverUndo = document.getElementById("btn-over-undo");
+      const btnOverNew = document.getElementById("btn-over-new");
+
+      // Persistent DOM map: Map<tileId, HTMLElement>
+      const tileDomMap = new Map();
+      let activeGhosts = [];
+      let ghostTimer = null;
+
+      let nextTileId = 1;
+      let grid = createEmptyGrid();
+      let score = 0;
+      let bestScore = parseInt(storageGet(BEST_KEY) || "0", 10) || 0;
+      let won = false;
+      let keepPlaying = false;
+      let gameOver = false;
+      let unlockedTiers = new Set();
+      let undoStack = [];
+      let guideOpen = false;
+
+      function createEmptyGrid() {
+        return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+      }
+
+      function announce(msg) {
+        liveStatusEl.textContent = "";
+        requestAnimationFrame(() => {
+          liveStatusEl.textContent = msg;
+        });
+      }
+
+      function haptic(ms = 8) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(ms);
+        } catch {}
+      }
+
+      /* =======================================================================
+         5. ARTWORK & PERSISTENT TILE DOM FACTORY (SVG <use> or Custom Image)
+      ======================================================================= */
+      function getMeta(val) {
+        return TILE_META[val] || TILE_META[2048];
+      }
+
+      function getSymbolId(val) {
+        return TILE_META[val] ? `face-${val}` : "face-2048";
+      }
+
+      function buildArtNode(val) {
+        const wrap = document.createElement("div");
+        wrap.className = "tile-art";
+
+        if (USE_CUSTOM_IMAGES && CUSTOM_IMAGE_MAP[val]) {
+          const img = document.createElement("img");
+          img.src = CUSTOM_IMAGE_MAP[val];
+          img.alt = `${getMeta(val).name} (${val})`;
+          img.decoding = "async";
+          img.draggable = false;
+          img.onerror = () => {
+            wrap.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${getSymbolId(val)}"/></svg>`;
+          };
+          wrap.appendChild(img);
+          return wrap;
+        }
+
+        wrap.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${getSymbolId(val)}"/></svg>`;
+        return wrap;
+      }
+
+      function createTileNode(tile, animClass = "") {
+        const meta = getMeta(tile.value);
+        const el = document.createElement("div");
+        const tierClass = tile.value > 2048 ? "tile-super" : `tile-${tile.value}`;
+        el.className = `tile ${tierClass}${animClass ? " " + animClass : ""}`;
+        el.style.setProperty("--row", tile.row);
+        el.style.setProperty("--col", tile.col);
+
+        const inner = document.createElement("div");
+        inner.className = "tile-inner";
+        inner.style.setProperty("--tile-bg", meta.bg);
+        inner.appendChild(buildArtNode(tile.value));
+
+        const badge = document.createElement("span");
+        badge.className = "tile-badge";
+        badge.textContent = tile.value;
+        inner.appendChild(badge);
+
+        el.appendChild(inner);
+        return el;
+      }
+
+      function flushGhosts() {
+        if (ghostTimer) {
+          clearTimeout(ghostTimer);
+          ghostTimer = null;
+        }
+        if (activeGhosts.length > 0) {
+          for (let i = 0; i < activeGhosts.length; i++) {
+            activeGhosts[i].remove();
+          }
+          activeGhosts = [];
+        }
+      }
+
+      /* =======================================================================
+         6. PERSISTENT DOM RECONCILIATION (Zero board wipes on moves)
+      ======================================================================= */
+      function renderBoard(instant = false) {
+        flushGhosts();
+
+        if (instant) {
+          tileDomMap.forEach((el) => el.remove());
+          tileDomMap.clear();
+
+          const frag = document.createDocumentFragment();
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              const tile = grid[r][c];
+              if (!tile) continue;
+              const el = createTileNode(tile, tile.isNew ? "is-new" : "");
+              tileDomMap.set(tile.id, el);
+              frag.appendChild(el);
+              tile.isNew = false;
+              tile.mergedFrom = null;
+            }
+          }
+          tileLayerEl.appendChild(frag);
+          return;
+        }
+
+        const liveIds = new Set();
+        const newNodesFrag = document.createDocumentFragment();
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const tile = grid[r][c];
+            if (!tile) continue;
+            liveIds.add(tile.id);
+
+            if (tile.mergedFrom) {
+              // Slide the two source DOM nodes into the target cell, then schedule cleanup
+              for (let i = 0; i < tile.mergedFrom.length; i++) {
+                const src = tile.mergedFrom[i];
+                const srcEl = tileDomMap.get(src.id);
+                if (srcEl) {
+                  tileDomMap.delete(src.id);
+                  srcEl.classList.remove("is-new", "is-merged");
+                  srcEl.classList.add("is-ghost");
+                  srcEl.style.setProperty("--row", tile.row);
+                  srcEl.style.setProperty("--col", tile.col);
+                  activeGhosts.push(srcEl);
+                }
+              }
+
+              // Mount the merged tile at target coordinates with pop animation
+              const mergedEl = createTileNode(tile, "is-merged");
+              tileDomMap.set(tile.id, mergedEl);
+              newNodesFrag.appendChild(mergedEl);
+              tile.mergedFrom = null;
+            } else {
+              const existingEl = tileDomMap.get(tile.id);
+              if (existingEl) {
+                existingEl.classList.remove("is-new", "is-merged");
+                existingEl.style.setProperty("--row", tile.row);
+                existingEl.style.setProperty("--col", tile.col);
+              } else {
+                const spawnedEl = createTileNode(tile, tile.isNew ? "is-new" : "");
+                tileDomMap.set(tile.id, spawnedEl);
+                newNodesFrag.appendChild(spawnedEl);
+                tile.isNew = false;
+              }
+            }
+          }
+        }
+
+        if (newNodesFrag.childNodes.length > 0) {
+          tileLayerEl.appendChild(newNodesFrag);
+        }
+
+        // Remove any stale tiles no longer on the board
+        tileDomMap.forEach((el, id) => {
+          if (!liveIds.has(id)) {
+            el.remove();
+            tileDomMap.delete(id);
+          }
+        });
+
+        if (activeGhosts.length > 0) {
+          ghostTimer = setTimeout(flushGhosts, 130);
+        }
+      }
+
+      /* =======================================================================
+         7. STATE SERIALIZATION (Auto-save & seamless reload resume)
+      ======================================================================= */
+      function serializeGrid(g) {
+        return g.map((row) =>
+          row.map((t) => (t ? { id: t.id, v: t.value, r: t.row, c: t.col } : null))
+        );
+      }
+
+      function deserializeGrid(data) {
+        let maxId = nextTileId;
+        const g = data.map((row) =>
+          row.map((t) => {
+            if (!t) return null;
+            if (t.id >= maxId) maxId = t.id + 1;
+            return { id: t.id, value: t.v, row: t.r, col: t.c, isNew: false, mergedFrom: null };
+          })
+        );
+        nextTileId = maxId;
+        return g;
+      }
+
+      function saveGameState() {
+        const payload = {
+          nextTileId,
+          grid: serializeGrid(grid),
+          score,
+          won,
+          keepPlaying,
+          gameOver,
+          unlocked: Array.from(unlockedTiers),
+          undoStack
+        };
+        storageSet(STATE_KEY, JSON.stringify(payload));
+        storageSet(BEST_KEY, String(bestScore));
+      }
+
+      function loadGameState() {
+        const raw = storageGet(STATE_KEY);
+        if (!raw) return false;
+        try {
+          const data = JSON.parse(raw);
+          if (!data || !Array.isArray(data.grid) || data.grid.length !== GRID_SIZE) return false;
+          nextTileId = Math.max(1, Number(data.nextTileId) || 1);
+          grid = deserializeGrid(data.grid);
+          score = Number(data.score) || 0;
+          won = Boolean(data.won);
+          keepPlaying = Boolean(data.keepPlaying);
+          gameOver = Boolean(data.gameOver);
+          unlockedTiers = new Set(Array.isArray(data.unlocked) ? data.unlocked : []);
+          undoStack = Array.isArray(data.undoStack) ? data.undoStack.slice(-MAX_UNDO) : [];
+          if (score > bestScore) bestScore = score;
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      /* =======================================================================
+         8. UI & EVOLUTION GUIDE UPDATES
+      ======================================================================= */
+      function updateHud(delta = 0) {
+        scoreEl.textContent = score;
+        if (score > bestScore) bestScore = score;
+        bestScoreEl.textContent = bestScore;
+
+        if (delta > 0) {
+          const pop = document.createElement("span");
+          pop.className = "score-delta";
+          pop.textContent = `+${delta}`;
+          scorePillEl.appendChild(pop);
+          pop.addEventListener("animationend", () => pop.remove(), { once: true });
+        }
+
+        const undoLen = undoStack.length;
+        btnUndo.disabled = undoLen === 0;
+        undoCountEl.hidden = undoLen === 0;
+        undoCountEl.textContent = undoLen;
+
+        overlayWin.classList.toggle("visible", won && !keepPlaying);
+        overlayOver.classList.toggle("visible", gameOver);
+        overDescEl.textContent = `Final score: ${score}`;
+        btnOverUndo.hidden = undoLen === 0;
+      }
+
+      function initGuideGrid() {
+        const frag = document.createDocumentFragment();
+        TIERS.forEach((tier) => {
+          const meta = getMeta(tier);
+          const card = document.createElement("div");
+          card.className = "guide-card locked";
+          card.dataset.tier = tier;
+
+          const thumb = document.createElement("div");
+          thumb.className = "guide-thumb";
+          thumb.style.setProperty("--tile-bg", meta.bg);
+          thumb.appendChild(buildArtNode(tier));
+
+          const badge = document.createElement("span");
+          badge.className = "tile-badge";
+          badge.textContent = tier;
+          thumb.appendChild(badge);
+
+          const label = document.createElement("span");
+          label.className = "guide-name";
+          label.textContent = meta.name;
+
+          card.appendChild(thumb);
+          card.appendChild(label);
+          frag.appendChild(card);
+        });
+        guideGridEl.appendChild(frag);
+      }
+
+      function updateGuideModal() {
+        let highest = 0;
+        let count = 0;
+        TIERS.forEach((t) => {
+          if (unlockedTiers.has(t)) {
+            count++;
+            if (t > highest) highest = t;
+          }
+        });
+        guideProgressEl.textContent = `Unlocked ${count} / ${TIERS.length}`;
+
+        const cards = guideGridEl.children;
+        for (let i = 0; i < cards.length; i++) {
+          const card = cards[i];
+          const tier = Number(card.dataset.tier);
+          const isUnlocked = unlockedTiers.has(tier);
+          card.classList.toggle("locked", !isUnlocked);
+          card.classList.toggle("highest", isUnlocked && tier === highest);
+        }
+      }
+
+      function toggleGuide(open) {
+        guideOpen = typeof open === "boolean" ? open : !guideOpen;
+        if (guideOpen) updateGuideModal();
+        guideModal.classList.toggle("open", guideOpen);
+        guideModal.setAttribute("aria-hidden", String(!guideOpen));
+        if (guideOpen) {
+          btnGuideClose.focus();
+        } else {
+          btnGuide.focus();
+        }
+      }
+
+      /* =======================================================================
+         9. CORE 2048 ENGINE (Non-blocking rapid input + 5-step Undo)
+      ======================================================================= */
+      function spawnRandomTile() {
+        const empty = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (!grid[r][c]) empty.push([r, c]);
+          }
+        }
+        if (empty.length === 0) return null;
+        const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+        const value = Math.random() < 0.9 ? 2 : 4;
+        const tile = { id: nextTileId++, value, row: r, col: c, isNew: true, mergedFrom: null };
+        grid[r][c] = tile;
+        unlockedTiers.add(value);
+        return tile;
+      }
+
+      function hasMovesLeft() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const t = grid[r][c];
+            if (!t) return true;
+            if (r + 1 < GRID_SIZE && grid[r + 1][c] && grid[r + 1][c].value === t.value) return true;
+            if (c + 1 < GRID_SIZE && grid[r][c + 1] && grid[r][c + 1].value === t.value) return true;
+          }
+        }
+        return false;
+      }
+
+      const VECTORS = {
+        up:    { dr: -1, dc: 0 },
+        down:  { dr: 1,  dc: 0 },
+        left:  { dr: 0,  dc: -1 },
+        right: { dr: 0,  dc: 1 }
+      };
+
+      function move(direction) {
+        if (guideOpen || gameOver || (won && !keepPlaying)) return;
+        const vec = VECTORS[direction];
+        if (!vec) return;
+
+        // Immediately flush any pending merged-out ghosts so rapid swipes never stall
+        flushGhosts();
+
+        const snapshot = {
+          grid: serializeGrid(grid),
+          score,
+          won,
+          keepPlaying,
+          gameOver,
+          unlocked: Array.from(unlockedTiers)
+        };
+
+        const rows = direction === "down" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+        const cols = direction === "right" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const t = grid[r][c];
+            if (t) {
+              t.mergedThisTurn = false;
+              t.mergedFrom = null;
+              t.isNew = false;
+            }
+          }
+        }
+
+        let moved = false;
+        let gained = 0;
+        let newlyUnlocked = 0;
+
+        for (let ri = 0; ri < GRID_SIZE; ri++) {
+          const r = rows[ri];
+          for (let ci = 0; ci < GRID_SIZE; ci++) {
+            const c = cols[ci];
+            const tile = grid[r][c];
+            if (!tile) continue;
+
+            let curR = r;
+            let curC = c;
+            let nxtR = curR + vec.dr;
+            let nxtC = curC + vec.dc;
+
+            while (
+              nxtR >= 0 && nxtR < GRID_SIZE &&
+              nxtC >= 0 && nxtC < GRID_SIZE &&
+              !grid[nxtR][nxtC]
+            ) {
+              curR = nxtR;
+              curC = nxtC;
+              nxtR += vec.dr;
+              nxtC += vec.dc;
+            }
+
+            const target =
+              nxtR >= 0 && nxtR < GRID_SIZE && nxtC >= 0 && nxtC < GRID_SIZE
+                ? grid[nxtR][nxtC]
+                : null;
+
+            if (target && target.value === tile.value && !target.mergedThisTurn) {
+              const newVal = tile.value * 2;
+              const merged = {
+                id: nextTileId++,
+                value: newVal,
+                row: nxtR,
+                col: nxtC,
+                mergedThisTurn: true,
+                mergedFrom: [target, tile],
+                isNew: false
+              };
+              grid[r][c] = null;
+              grid[nxtR][nxtC] = merged;
+              gained += newVal;
+              if (TILE_META[newVal] && !unlockedTiers.has(newVal)) {
+                unlockedTiers.add(newVal);
+                newlyUnlocked = newVal;
+              }
+              if (newVal === 2048 && !won) won = true;
+              moved = true;
+            } else if (curR !== r || curC !== c) {
+              grid[r][c] = null;
+              tile.row = curR;
+              tile.col = curC;
+              grid[curR][curC] = tile;
+              moved = true;
+            }
+          }
+        }
+
+        if (!moved) return;
+
+        undoStack.push(snapshot);
+        if (undoStack.length > MAX_UNDO) undoStack.shift();
+
+        score += gained;
+        spawnRandomTile();
+
+        if (!hasMovesLeft()) {
+          gameOver = true;
+        }
+
+        if (gained > 0) haptic(8);
+
+        renderBoard(false);
+        updateHud(gained);
+        saveGameState();
+
+        // Screen-reader status announcement
+        if (won && !keepPlaying) {
+          announce(`2048 reached! Score ${score}.`);
+        } else if (gameOver) {
+          announce(`Game over. Final score ${score}.`);
+        } else if (newlyUnlocked) {
+          announce(`Unlocked ${newlyUnlocked} ${getMeta(newlyUnlocked).name}. Score ${score}.`);
+        } else if (gained > 0) {
+          announce(`Moved ${direction}, gained ${gained} points. Score ${score}.`);
+        }
+      }
+
+      function startNewGame() {
+        grid = createEmptyGrid();
+        score = 0;
+        won = false;
+        keepPlaying = false;
+        gameOver = false;
+        unlockedTiers = new Set();
+        undoStack = [];
+
+        spawnRandomTile();
+        spawnRandomTile();
+
+        renderBoard(true);
+        updateHud(0);
+        if (guideOpen) updateGuideModal();
+        saveGameState();
+        announce("New game started.");
+      }
+
+      function undoMove() {
+        if (undoStack.length === 0) return;
+        const prev = undoStack.pop();
+        grid = deserializeGrid(prev.grid);
+        score = prev.score;
+        won = prev.won;
+        keepPlaying = prev.keepPlaying;
+        gameOver = prev.gameOver;
+        unlockedTiers = new Set(prev.unlocked);
+
+        renderBoard(true);
+        updateHud(0);
+        if (guideOpen) updateGuideModal();
+        saveGameState();
+        announce(`Move undone. Score ${score}.`);
+      }
+
+      /* =======================================================================
+         10. BUTTON, KEYBOARD & CRISP TOUCH SWIPE LISTENERS
+      ======================================================================= */
+      btnNew.addEventListener("click", startNewGame);
+      btnWinNew.addEventListener("click", startNewGame);
+      btnOverNew.addEventListener("click", startNewGame);
+      btnUndo.addEventListener("click", undoMove);
+      btnOverUndo.addEventListener("click", undoMove);
+      btnKeep.addEventListener("click", () => {
+        keepPlaying = true;
+        updateHud(0);
+        saveGameState();
+      });
+
+      btnGuide.addEventListener("click", () => toggleGuide(true));
+      btnGuideClose.addEventListener("click", () => toggleGuide(false));
+      guideModal.addEventListener("click", (e) => {
+        if (e.target === guideModal) toggleGuide(false);
+      });
+
+      const DIR_KEYS = {
+        ArrowUp: "up",    w: "up",    W: "up",    k: "up",    K: "up",
+        ArrowDown: "down", s: "down", S: "down",  j: "down",  J: "down",
+        ArrowLeft: "left", a: "left", A: "left",  h: "left",  H: "left",
+        ArrowRight: "right", d: "right", D: "right", l: "right", L: "right"
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && guideOpen) {
+          e.preventDefault();
+          toggleGuide(false);
+          return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) {
+          e.preventDefault();
+          if (!guideOpen) undoMove();
+          return;
+        }
+
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (e.key === "g" || e.key === "G") {
+          e.preventDefault();
+          toggleGuide();
+          return;
+        }
+
+        if (guideOpen) return;
+
+        if (e.key === "z" || e.key === "Z" || e.key === "Backspace") {
+          e.preventDefault();
+          undoMove();
+          return;
+        }
+
+        if (e.key === "r" || e.key === "R") {
+          e.preventDefault();
+          startNewGame();
+          return;
+        }
+
+        const dir = DIR_KEYS[e.key];
+        if (dir) {
+          e.preventDefault();
+          move(dir);
+        }
+      });
+
+      // Touch swipe handling: 22px threshold + angle lock for clean diagonal thumb flicks
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+      const SWIPE_THRESHOLD = 22;
+
+      boardEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        if (e.target.closest("button")) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      boardEl.addEventListener("touchmove", (e) => {
+        if (!tracking) return;
+        e.preventDefault();
+      }, { passive: false });
+
+      boardEl.addEventListener("touchend", (e) => {
+        if (!tracking) return;
+        tracking = false;
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (Math.max(absX, absY) < SWIPE_THRESHOLD) return;
+
+        // Angle lock: require dominant axis to clearly lead (ratio >= 1.25) to avoid accidental diagonals
+        if (absX > absY * 1.25) {
+          move(dx > 0 ? "right" : "left");
+        } else if (absY > absX * 1.25) {
+          move(dy > 0 ? "down" : "up");
+        } else {
+          // Near-45° flick still resolves cleanly to the stronger axis
+          move(absX >= absY ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+        }
+      }, { passive: true });
+
+      boardEl.addEventListener("touchcancel", () => {
+        tracking = false;
+      }, { passive: true });
+
+      /* =======================================================================
+         11. BOOTSTRAP
+      ======================================================================= */
+      initGuideGrid();
+      if (loadGameState()) {
+        renderBoard(true);
+        updateHud(0);
+      } else {
+        startNewGame();
+      }
+    })();
+  </script>
+</body>
+</html>

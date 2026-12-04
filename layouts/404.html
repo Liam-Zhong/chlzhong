@@ -1,0 +1,16 @@
+{{- define "main" -}}
+<div class="not-found-wrap">
+    {{- with resources.Get "images/404.png" -}}
+        {{- $webp := .Resize "1200x webp q85" -}}
+        <img
+            src="{{ $webp.RelPermalink }}"
+            width="{{ $webp.Width }}"
+            height="{{ $webp.Height }}"
+            alt="404 Not Found"
+            fetchpriority="high"
+            decoding="async"
+            class="not-found-img"
+        />
+    {{- end -}}
+</div>
+{{- end -}}

@@ -1,0 +1,80 @@
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{{- /* Page title */ -}}
+<title>
+    {{- if not .IsHome -}}
+        {{ .Title }} ·
+    {{- end -}}
+    {{- site.Title -}}
+</title>
+{{- /* Meta */ -}}
+<meta name="theme-color" content="#f8f1e3">
+{{- $author := .Params.author | default site.Params.author | default site.Title -}}
+{{- $description := site.Params.description | default "钟承霖" -}}
+{{- if .Description -}}
+    {{- $description = .Description -}}
+{{- else if .IsPage -}}
+    {{- with .Summary -}}
+        {{- $description = . | plainify | htmlUnescape | truncate 160 -}}
+    {{- end -}}
+{{- end -}}
+<meta name="description" content="{{ $description }}">
+<meta name="author" content="{{ $author }}">
+{{- /* CSS bundle */ -}}
+{{- $assets := slice
+    "css/fonts.css"
+    "css/tokens.css"
+    "css/base.css"
+    "css/prose.css"
+    "css/components.css"
+    "css/folio.css"
+-}}
+{{- with .Params.styles -}}
+    {{- $assets = $assets | append . -}}
+{{- end -}}
+{{- $assets = $assets | uniq -}}
+{{- $styles := slice -}}
+{{- range $assets -}}
+    {{- with resources.Get . -}}
+        {{- $styles = $styles | append . -}}
+    {{- else -}}
+        {{- warnf "head.html: assets/%s not found" . -}}
+    {{- end -}}
+{{- end -}}
+{{- with $styles -}}
+    {{- $bundleName := printf "css/bundle-%s.css" (delimit $assets "-" | md5) -}}
+    {{- $css := . | resources.Concat $bundleName | minify | fingerprint -}}
+    <style>{{ $css.Content | safeCSS }}</style>
+{{- end -}}
+{{- /* Math */ -}}
+{{- if or .Params.math site.Params.math -}}
+    {{- partial "math.html" . -}}
+{{- end -}}
+{{- /* Favicons */ -}}
+<link rel="icon" type="image/png" href="{{ "favicons/favicon-96x96.png" | relURL }}" sizes="96x96">
+<link rel="icon" type="image/svg+xml" href="{{ "favicons/favicon.svg" | relURL }}">
+<link rel="icon" href="{{ "favicons/favicon.ico" | relURL }}" sizes="32x32">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ "favicons/apple-touch-icon.png" | relURL }}">
+<meta name="apple-mobile-web-app-title" content="钟承霖">
+<link rel="manifest" href="{{ "favicons/site.webmanifest" | relURL }}">
+{{- /* Generator */ -}}
+{{ hugo.Generator }}
+{{- /* Production */ -}}
+{{- if or hugo.IsProduction (eq site.Params.env "production") -}}
+    {{- partial "schema.html" . -}}
+    {{- partial "opengraph.html" . -}}
+    {{- partial "twitter_cards.html" . -}}
+    {{- /* RSS */ -}}
+    {{- range .AlternativeOutputFormats -}}
+        <link
+            rel="{{ .Rel }}"
+            type="{{ .MediaType.Type }}"
+            href="{{ .Permalink }}"
+            title="{{ site.Title }}"
+        >
+    {{- end -}}
+    {{- /* Canonical */ -}}
+    <link rel="canonical" href="{{ .Permalink }}">
+{{- end -}}
+</head>

@@ -1,0 +1,54 @@
+/* assets/css/base.css */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  overflow-y: scroll;
+}
+
+body {
+  margin: 0;
+  text-autospace: normal;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--latin), var(--zh);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+::selection {
+  color: #000;
+  background: #bfb5a3;
+}
+
+.latin {
+  font-family: var(--latin);
+  font-weight: 400;
+  font-synthesis: none;
+}

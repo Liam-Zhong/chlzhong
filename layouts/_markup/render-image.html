@@ -1,0 +1,47 @@
+{{- $dest := .Destination -}}
+{{- $cleanDest := strings.TrimPrefix "./" $dest -}}
+{{- $img := or (.PageInner.Resources.Get $cleanDest) (resources.Get $cleanDest) -}}
+
+{{- $src := $dest | safeURL -}}
+{{- $srcset := slice -}}
+{{- $width := "" -}}
+{{- $height := "" -}}
+
+{{- if and $img (eq $img.MediaType.MainType "image") (ne $img.MediaType.SubType "svg") -}}
+    {{- $width = $img.Width -}}
+    {{- $height = $img.Height -}}
+    {{- if in (slice "jpeg" "png" "webp") $img.MediaType.SubType -}}
+        {{- range slice 700 1400 -}}
+            {{- if le . $img.Width -}}
+                {{- $r := $img.Resize (printf "%dx webp q85" .) -}}
+                {{- $srcset = $srcset | append (printf "%s %dw" $r.RelPermalink $r.Width) -}}
+            {{- end -}}
+        {{- end -}}
+        {{- if gt (len $srcset) 0 -}}
+            {{- $fallbackWidth := cond (le 700 $img.Width) 700 $img.Width -}}
+            {{- $fallback := $img.Resize (printf "%dx webp q85" $fallbackWidth) -}}
+            {{- $src = $fallback.RelPermalink -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+
+<figure>
+    <img
+        src="{{ $src }}"
+        {{- if gt (len $srcset) 0 }}
+        srcset="{{ collections.Delimit $srcset ", " }}"
+        sizes="(max-width: 748px) calc(100vw - 48px), 700px"
+        {{- end }}
+        alt="{{ .Text }}"
+        {{- with .Title }} title="{{ . }}"{{ end }}
+        class="img-apple"
+        {{- if and $width $height }} width="{{ $width }}" height="{{ $height }}"{{ end }}
+        {{- if eq .Ordinal 0 }} fetchpriority="high"{{ else }} loading="lazy"{{ end }}
+        decoding="async"
+        draggable="false"
+    />
+
+    {{- with .Text -}}
+    <figcaption>{{ . }}</figcaption>
+    {{- end -}}
+</figure>

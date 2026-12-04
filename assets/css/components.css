@@ -1,0 +1,52 @@
+/* assets/css/components.css */
+
+.login-box {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  margin: 40px 0;
+}
+
+.login-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.login-btn {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.mermaid {
+  margin: 2em 0;
+}
+
+.mermaid svg {
+  display: block;
+  margin: auto;
+}
+
+.not-found-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 55vh;
+  padding: 2rem 0;
+}
+
+.not-found-img {
+  width: 80%;
+  max-width: 42rem;
+  height: auto;
+}

@@ -1,0 +1,27 @@
+/* assets/css/tokens.css */
+:root {
+  --w: 744px;
+  --bg: #f8f1e3;
+  --fg: #2b1e16;
+  --text: #5b4636;
+  --heading: #2b1e16;
+  --muted: #756351;
+  --line: #e5e5e5;
+  --panel: rgb(0 0 0 / 3%);
+  --highlight: rgb(234 189 87 / 70%);
+  --code-bg: #262626;
+  --zh: "Tuffy Song", "Songti TC", "Tuffy Kai", "Noto Serif CJK SC", serif;
+  --latin: "Iowan Old Style", "Latin Serif", Georgia, "Noto Serif";
+  --latin-bold: "Iowan Old Style", "Latin Serif Bold", Georgia, "Noto Serif";
+}
+
+html.dark {
+  --bg: #252422;
+  --fg: #fff;
+  --text: #d1d5db;
+  --heading: #fff;
+  --muted: #a3a3a3;
+  --line: #404040;
+  --panel: rgb(255 255 255 / 8%);
+  --code-bg: rgb(0 0 0 / 50%);
+}

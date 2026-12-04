@@ -1,0 +1,65 @@
+{{- define "main" -}}
+{{- $limit := site.Params.homePosts | default 6 -}}
+{{- $pages := where site.RegularPages "Type" "in" site.Params.mainSections -}}
+
+<div class="home">
+    <header class="home-hero">
+        <h1 class="home-name">{{- site.Params.name | default site.Title -}}</h1>
+        <hr class="home-rule" />
+
+        <p class="home-bio">
+            <a href="{{ site.Params.bioUrl | default "https://chlzhong.org/post/poems-for-dollyaa/" }}">{{- site.Params.bio | default "豆老师最美" -}}</a>
+        </p>
+
+        <p>
+            往下是最近写的东西
+            {{- with site.Params.github -}}
+            ，也可以在 <a href="https://github.com/{{ . }}" target="_blank" rel="me noopener">代码仓库</a> 找到我
+            {{- end -}}
+            {{- if site.Params.rss -}}
+            ，或者 <a href="{{ `index.xml` | absURL }}" rel="alternate">订阅更新</a>
+            {{- end -}}
+            。也欢迎去这些地方看看：
+        </p>
+
+        {{- with site.Menus.main -}}
+        <nav aria-label="主导航">
+            <ul class="home-nav">
+                {{- range . -}}
+                <li><a href="{{ .URL }}">{{- .Name -}}</a></li>
+                {{- end -}}
+            </ul>
+        </nav>
+        {{- end -}}
+    </header>
+
+    <section class="home-posts" aria-label="近期文章">
+        <hr class="home-rule" />
+
+        {{- range first $limit $pages -}}
+        <article class="home-post">
+            <h2 class="home-post-title">
+                {{- if gt .Weight 0 -}}<span class="home-pin">置顶</span>{{- end -}}
+                <a href="{{ .Permalink }}">{{- .Title -}}</a>
+            </h2>
+            <time class="home-post-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+                {{- .Date.Format "2006 年 1 月 2 日" -}}
+            </time>
+            {{- if .Params.password -}}
+            <p class="home-post-summary is-locked">这一篇需要密码才能阅读。</p>
+            {{- else -}}
+            <p class="home-post-summary">
+                {{- with .Description -}}
+                    {{- . -}}
+                {{- else -}}
+                    {{- .Summary | plainify | truncate 120 -}}
+                {{- end -}}
+            </p>
+            {{- end -}}
+        </article>
+        {{- end -}}
+
+        <p class="home-more"><a href="{{ `archives/` | relURL }}">»» 全部文章</a></p>
+    </section>
+</div>
+{{- end -}}
