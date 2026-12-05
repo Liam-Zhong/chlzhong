@@ -34,7 +34,7 @@ disableKinds = ["taxonomy","term"]
 
     [[menu.main]]
         identifier = "about"
-        name = "关于"
+        name = "關於"
         url = "/about/"
         weight = 10
 
