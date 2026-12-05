@@ -6,15 +6,16 @@
 <div class="home">
     <header class="home-hero">
         <h1 class="home-name">{{- site.Params.name | default site.Title -}}</h1>
-        <hr class="home-rule" />
+        <hr class="home-rule">
 
         <p class="home-bio">
             <a href="{{ site.Params.bioUrl | default "https://chlzhong.org/post/poems-for-dollyaa/" }}">{{- site.Params.bio | default "豆老师最美" -}}</a>
         </p>
 
         <p>
-            欢迎来到承霖写字的地方。<br />
-            不必正襟危坐，也不必等夜深挥那支万年笔，随时随地，自己写自己的事情。
+            欢迎来到承霖写字的地方。<br>
+            不必正襟危坐，也不必等夜深挥那支万年笔.<br>
+            随时随地，自己写自己的事情。
         </p>
 
         <p>往下是近来写的几篇。也欢迎查看：</p>
@@ -24,7 +25,9 @@
             <ul class="home-nav">
                 {{- range $i, $item := . -}}
                 <li>
+                    {{- if lt $i (len $cnNums) -}}
                     <span class="home-nav-num" aria-hidden="true">{{- index $cnNums $i -}}</span>
+                    {{- end -}}
                     <a href="{{ $item.URL }}">{{- $item.Name -}}</a>
                 </li>
                 {{- end -}}
@@ -34,13 +37,13 @@
     </header>
 
     <section class="home-posts" aria-label="近期文章">
-        <hr class="home-rule" />
+        <hr class="home-rule">
 
         {{- range first $limit $pages -}}
         <article class="home-post">
             <h2 class="home-post-title">
                 {{- if gt .Weight 0 -}}<span class="home-pin">置顶</span>{{- end -}}
-                <a href="{{ .Permalink }}">{{- .Title -}}</a>
+                <a href="{{ .RelPermalink }}">{{- .Title -}}</a>
             </h2>
             <time class="home-post-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
                 {{- .Date.Format "2006 年 1 月 2 日" -}}
@@ -52,14 +55,14 @@
                 {{- with .Description -}}
                     {{- . -}}
                 {{- else -}}
-                    {{- .Summary | plainify | truncate 120 -}}
+                    {{- .Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 120 -}}
                 {{- end -}}
             </p>
             {{- end -}}
         </article>
         {{- end -}}
 
-        <p class="home-more"><a href="{{ `archives/` | relURL }}">余见目次</a></p>
+        <p class="home-more"><a href="{{ "archives/" | relURL }}">余见目次</a></p>
     </section>
 </div>
 {{- end -}}

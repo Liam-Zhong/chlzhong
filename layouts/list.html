@@ -4,7 +4,7 @@
         <h1 class="book-title">{{- .Title -}}</h1>
     </header>
 
-    <hr class="book-rule" />
+    <hr class="book-rule">
 
     {{- with .Content -}}
     <div class="book-body">{{- . -}}</div>
@@ -15,7 +15,7 @@
         <ol class="toc-list">
             {{- range $pages -}}
             <li>
-                <a class="toc-row" href="{{ .Permalink }}">
+                <a class="toc-row" href="{{ .RelPermalink }}">
                     <span class="toc-title">{{- .Title -}}</span>
                     {{- if not .Date.IsZero -}}
                     <span class="toc-leader" aria-hidden="true"></span>

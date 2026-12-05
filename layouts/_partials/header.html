@@ -1,41 +1,15 @@
-{{- /* Running head for inner pages: site title on the left, navigation on the right. Hidden on home page. */ -}}
+{{- /* Running head for inner pages. Hidden on home page. */ -}}
 {{- if not .IsHome -}}
 <header class="runhead">
-    <a class="runhead-title" href="{{ `` | absURL }}">{{- site.Title -}}</a>
+    <a class="runhead-title" href="{{ site.Home.RelPermalink }}">{{- site.Title -}}</a>
 
     {{- with site.Menus.main -}}
     <nav class="runhead-nav" aria-label="主导航">
         {{- range . -}}
-        {{- $active := and (ne .URL "/") (strings.HasPrefix $.RelPermalink .URL) -}}
+        {{- $active := or ($.IsMenuCurrent "main" .) (and (ne .URL "/") (strings.HasPrefix $.RelPermalink .URL)) -}}
         <a href="{{ .URL }}"{{ if $active }} aria-current="page"{{ end }}>{{- .Name -}}</a>
         {{- end -}}
     </nav>
     {{- end -}}
 </header>
 {{- end -}}
-
-{{- /* Theme initialization script (runs on all pages, including home) */ -}}
-<script>
-    (() => {
-        const htmlClass = document.documentElement.classList;
-        const metaTheme = document.querySelector('meta[name="theme-color"]');
-        const setDark = (isDark) => {
-            htmlClass.toggle('dark', isDark);
-            metaTheme?.setAttribute(
-                'content',
-                getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
-            );
-            localStorage.setItem('dark', isDark);
-        };
-
-        const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-        if (htmlClass.contains('dark')) {
-            setDark(true);
-        } else {
-            const darkVal = localStorage.getItem('dark');
-            setDark(darkVal ? darkVal === 'true' : darkScheme.matches);
-        }
-
-        darkScheme.addEventListener('change', (e) => setDark(e.matches));
-    })();
-</script>

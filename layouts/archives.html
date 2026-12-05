@@ -6,7 +6,7 @@
         <h1 class="book-title">{{- .Title -}}</h1>
     </header>
 
-    <hr class="book-rule" />
+    <hr class="book-rule">
 
     {{- with .Content -}}
     <div class="book-body">{{- . -}}</div>
@@ -20,9 +20,9 @@
             <section class="toc-year">
                 <h2 class="toc-year-title">{{- $cn }} 年</h2>
                 <ol class="toc-list">
-                    {{- range .Pages.ByDate.Reverse -}}
+                    {{- range .Pages -}}
                     <li>
-                        <a class="toc-row" href="{{ .Permalink }}">
+                        <a class="toc-row" href="{{ .RelPermalink }}">
                             <span class="toc-title">{{- .Title -}}</span>
                             <span class="toc-leader" aria-hidden="true"></span>
                             <time class="toc-date" datetime="{{ .Date.Format "2006-01-02" }}">{{- .Date.Format "01-02" -}}</time>

@@ -7,7 +7,7 @@
         <div class="sheet{{ if .Params.wide }} sheet--wide{{ end }}">
             {{- partial "header.html" . -}}
 
-            <main class="main prose{{ if .Params.wide }} main--wide{{ end }}">
+            <main class="prose{{ if .Params.wide }} main--wide{{ end }}">
                 {{- block "main" . -}}{{- end -}}
             </main>
 

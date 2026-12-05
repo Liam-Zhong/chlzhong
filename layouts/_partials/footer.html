@@ -1,12 +1,15 @@
 {{- $name := site.Params.name | default site.Title -}}
-{{- $rssURL := "index.xml" | absURL -}}
+{{- $rssURL := "index.xml" | relURL -}}
+{{- with site.Home.OutputFormats.Get "RSS" -}}
+    {{- $rssURL = .RelPermalink -}}
+{{- end -}}
 
 <footer class="site-footer colophon">
     <div class="colophon-copy">
         {{- with site.Copyright -}}
             {{ . }}
         {{- else -}}
-            始于二四年八月 <a href="{{ `` | absURL }}">{{ $name }}</a>：保留版权，欢迎<a href="{{ $rssURL }}" rel="alternate" type="application/rss+xml" title="{{ site.Title }} RSS">订阅</a>。
+            始于二四年八月 <a href="{{ site.Home.RelPermalink }}">{{ $name }}</a>：保留版权，欢迎<a href="{{ $rssURL }}" rel="alternate" type="application/rss+xml" title="{{ site.Title }} RSS">订阅</a>。
         {{- end -}}
     </div>
 

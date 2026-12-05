@@ -4,7 +4,7 @@
         <h1 class="book-title">{{- .Title -}}</h1>
     </header>
 
-    <hr class="book-rule" />
+    <hr class="book-rule">
 
     {{- if .Params.password -}}
     <form id="login-box" class="login-box">
@@ -12,16 +12,16 @@
         <button type="submit" class="login-btn">进入</button>
     </form>
 
-    <section id="protected-content" class="book-body" hidden>
+    <div id="protected-content" class="book-body" hidden>
         {{- .Content -}}
-    </section>
+    </div>
 
     <script>
         (() => {
             const form = document.getElementById("login-box");
             const input = document.getElementById("pwd");
             const content = document.getElementById("protected-content");
-            const expected = {{ .Params.password | jsonify }};
+            const expected = {{ string .Params.password }};
 
             form?.addEventListener("submit", (e) => {
                 e.preventDefault();
@@ -35,7 +35,7 @@
         })();
     </script>
     {{- else -}}
-    <section class="book-body">{{- .Content -}}</section>
+    <div class="book-body">{{- .Content -}}</div>
     {{- end -}}
 
     {{- if ne .Type "page" -}}
@@ -48,14 +48,14 @@
     {{- if and (gt (len $pages) 1) (in $pages .) -}}
     <nav class="book-turn" aria-label="文章导航">
         {{- with $pages.Next . -}}
-        <a class="turn-prev" href="{{ .Permalink }}">
+        <a class="turn-prev" href="{{ .RelPermalink }}">
             <span class="turn-label">前篇</span>
             <span class="turn-title">{{- .Title -}}</span>
         </a>
         {{- end -}}
 
         {{- with $pages.Prev . -}}
-        <a class="turn-next" href="{{ .Permalink }}">
+        <a class="turn-next" href="{{ .RelPermalink }}">
             <span class="turn-label">后篇</span>
             <span class="turn-title">{{- .Title -}}</span>
         </a>

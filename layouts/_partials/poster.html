@@ -1,5 +1,4 @@
 {{- $p := .page -}}
-{{- /* 1. IMDb ID */ -}}
 {{- $imdbID := "" -}}
 {{- $href := "" -}}
 {{- with $p.Params.imdb -}}
@@ -7,29 +6,29 @@
         {{- $imdbID = . -}}
         {{- $href = printf "https://www.imdb.com/title/%s/" . -}}
     {{- else -}}
-        {{- warnf "movies: 《%s》的 IMDb 编号 %q 格式不正确" $p.Title . -}}
+        {{- warnf "poster: invalid IMDb ID %q for %q" . $p.Title -}}
     {{- end -}}
 {{- end -}}
-{{- /* 2. Request headers */ -}}
+
 {{- $headers := dict
     "User-Agent" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
 -}}
-{{- /* 3. Initialize poster resources */ -}}
+{{- $remoteOpts := dict "headers" $headers "timeout" "10s" -}}
+
 {{- $src := $p.Resources.GetMatch "poster.*" -}}
 {{- $directURL := "" -}}
-{{- /* 4. Local poster or manually specified poster */ -}}
+
+{{- /* Manual poster fallback */ -}}
 {{- if not $src -}}
     {{- with $p.Params.poster -}}
         {{- if strings.HasPrefix . "http" -}}
             {{- $directURL = . -}}
-            {{- warnf "Poster: 正在下载《%s》的指定海报" $p.Title -}}
-            {{- with try (resources.GetRemote . (dict "headers" $headers)) -}}
+            {{- with try (resources.GetRemote . $remoteOpts) -}}
                 {{- with .Err -}}
-                    {{- warnf "Poster: 《%s》指定海报下载失败: %v" $p.Title . -}}
+                    {{- warnf "poster: failed to fetch specified poster for %q: %v" $p.Title . -}}
                 {{- else with .Value -}}
                     {{- $src = . -}}
                     {{- $directURL = "" -}}
-                    {{- warnf "Poster: 《%s》指定海报下载成功" $p.Title -}}
                 {{- end -}}
             {{- end -}}
         {{- else -}}
@@ -37,52 +36,46 @@
             {{- $src = resources.Get $clean -}}
             {{- if not $src -}}
                 {{- $directURL = . | relURL -}}
-                {{- warnf "Poster: 《%s》本地海报文件不存在: %s" $p.Title $clean -}}
+                {{- warnf "poster: local file %q not found for %q" $clean $p.Title -}}
             {{- end -}}
         {{- end -}}
     {{- end -}}
 {{- end -}}
-{{- /* 5. Automatically fetch poster from OMDb */ -}}
+
+{{- /* OMDb fallback */ -}}
 {{- if and (not $src) (not $directURL) $imdbID site.Params.omdbApiKey -}}
-    {{- $apiURL := printf
-        "https://www.omdbapi.com/?i=%s&apikey=%s"
-        $imdbID
-        site.Params.omdbApiKey
-    -}}
-    {{- warnf "OMDb: 正在查询《%s》，IMDb ID: %s" $p.Title $imdbID -}}
-    {{- with try (resources.GetRemote $apiURL) -}}
+    {{- $apiURL := printf "https://www.omdbapi.com/?i=%s&apikey=%s" $imdbID site.Params.omdbApiKey -}}
+    {{- with try (resources.GetRemote $apiURL (dict "timeout" "10s")) -}}
         {{- with .Err -}}
-            {{- warnf "OMDb: 《%s》API 请求失败: %v" $p.Title . -}}
+            {{- warnf "poster: OMDb request failed for %q (%s): %v" $p.Title $imdbID . -}}
         {{- else with .Value -}}
             {{- $data := . | transform.Unmarshal -}}
             {{- if eq $data.Response "True" -}}
                 {{- with $data.Poster -}}
                     {{- if and (ne . "N/A") (strings.HasPrefix . "http") -}}
-                        {{- $posterURL := . -}}
-                        {{- warnf "OMDb: 找到《%s》的海报: %s" $p.Title $posterURL -}}
-                        {{- $directURL = $posterURL -}}
-                        {{- with try (resources.GetRemote $posterURL (dict "headers" $headers)) -}}
+                        {{- $directURL = . -}}
+                        {{- with try (resources.GetRemote . $remoteOpts) -}}
                             {{- with .Err -}}
-                                {{- warnf "OMDb: 《%s》海报下载失败: %v" $p.Title . -}}
+                                {{- warnf "poster: failed to download OMDb poster for %q: %v" $p.Title . -}}
                             {{- else with .Value -}}
                                 {{- $src = . -}}
                                 {{- $directURL = "" -}}
-                                {{- warnf "OMDb: 《%s》海报下载成功" $p.Title -}}
                             {{- end -}}
                         {{- end -}}
                     {{- else -}}
-                        {{- warnf "OMDb: 《%s》没有可用的海报" $p.Title -}}
+                        {{- warnf "poster: no OMDb poster available for %q" $p.Title -}}
                     {{- end -}}
                 {{- end -}}
             {{- else -}}
-                {{- warnf "OMDb: 查询《%s》失败，返回: %s" $p.Title $data.Error -}}
+                {{- warnf "poster: OMDb error for %q (%s): %s" $p.Title $imdbID $data.Error -}}
             {{- end -}}
         {{- end -}}
     {{- end -}}
 {{- else if and $imdbID (not site.Params.omdbApiKey) -}}
-    {{- warnf "OMDb: 没有配置 site.Params.omdbApiKey" -}}
+    {{- warnf "poster: site.Params.omdbApiKey is not configured" -}}
 {{- end -}}
-{{- /* 6. Generate responsive WebP images */ -}}
+
+{{- /* Generate responsive WebP variants */ -}}
 {{- $srcset := slice -}}
 {{- $largest := "" -}}
 {{- if and $src (eq $src.MediaType.MainType "image") -}}
@@ -97,15 +90,13 @@
     {{- end -}}
     {{- range $usable -}}
         {{- $r := $src.Resize (printf "%dx webp q82" .) -}}
-        {{- $srcset = $srcset | append
-            (printf "%s %dw" $r.RelPermalink $r.Width)
-        -}}
+        {{- $srcset = $srcset | append (printf "%s %dw" $r.RelPermalink $r.Width) -}}
         {{- $largest = $r -}}
     {{- end -}}
 {{- else if $src -}}
-    {{- warnf "Poster: 《%s》的资源不是图片类型" $p.Title -}}
+    {{- warnf "poster: resource for %q is not an image" $p.Title -}}
 {{- end -}}
-{{- /* 7. Render poster */ -}}
+
 <li class="poster">
     {{- if $href -}}
         <a
@@ -122,17 +113,17 @@
             <img
                 class="poster-img"
                 src="{{ $largest.RelPermalink }}"
-                {{- with $srcset }}
-                    srcset="{{ collections.Delimit . ", " }}"
-                {{- end }}
+                {{- if gt (len $srcset) 1 }}
+                srcset="{{ collections.Delimit $srcset ", " }}"
                 sizes="(min-width: 744px) 159px, (min-width: 640px) 22vw, 30vw"
+                {{- end }}
                 width="{{ $largest.Width }}"
                 height="{{ $largest.Height }}"
                 alt=""
                 loading="{{ if .eager }}eager{{ else }}lazy{{ end }}"
                 decoding="async"
                 {{- if .first }} fetchpriority="high"{{ end }}
-            />
+            >
         {{- else if $directURL -}}
             <img
                 class="poster-img"
@@ -141,11 +132,9 @@
                 loading="{{ if .eager }}eager{{ else }}lazy{{ end }}"
                 decoding="async"
                 {{- if .first }} fetchpriority="high"{{ end }}
-            />
+            >
         {{- else -}}
-            <span class="poster-fallback" aria-hidden="true">
-                {{ $p.Title }}
-            </span>
+            <span class="poster-fallback" aria-hidden="true">{{ $p.Title }}</span>
         {{- end -}}
         <span class="poster-title">{{ $p.Title }}</span>
         {{- with $p.Params.year -}}

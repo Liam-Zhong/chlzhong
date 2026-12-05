@@ -13,11 +13,11 @@ description = "{{ .Summary }}"
 
 -----
 
-![褪色午后街](/images/中秋之老街.png)
+![褪色午后街](/images/中秋之老街.jpeg)
 
 -----
 
-![秋夕](/images/中秋之落日.png)
+![秋夕](/images/中秋之落日.jpeg)
 
 -----
 
@@ -25,7 +25,7 @@ description = "{{ .Summary }}"
 
 -----
 
-![这一拍是打的电话](/images/??.png)
+这一拍是打的电话
 
 -----
 
