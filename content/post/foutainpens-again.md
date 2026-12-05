@@ -85,15 +85,12 @@ description = "{{ .Summary }}"
 
 ![暗尖们](/images/暗尖.png)
 
-<small>暗尖们</small>
-
 </div>
 
 <div style="flex: 1; text-align: center;">
 
 ![明尖们](/images/明尖.png)
 
-<small>明尖们</small>
 
 </div>
 
