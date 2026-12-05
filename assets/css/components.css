@@ -1,5 +1,4 @@
 /* assets/css/components.css */
-
 .login-box {
   display: flex;
   width: 100%;
@@ -48,5 +47,4 @@
 .not-found-img {
   width: 80%;
   max-width: 42rem;
-  height: auto;
 }

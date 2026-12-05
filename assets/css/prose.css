@@ -6,8 +6,6 @@ article {
 /* ---------- Prose Body ---------- */
 .prose {
   color: var(--text);
-  font-weight: 400;
-  font-synthesis: none;
   overflow-wrap: break-word;
   text-rendering: optimizeLegibility;
 }
@@ -67,12 +65,15 @@ article {
 }
 
 .prose blockquote {
-  margin: 1em 0;
-  padding: 0 2em 0 1em;
-  color: var(--heading);
-  font-family: "Tuffy Kai", var(--latin), "Kaiti TC", "STKaiti", serif;
-  font-weight: 400;
+  margin: 1.4em 2em;
+  font-family: var(--f-kai);
   font-style: normal;
+  color: var(--f-ink);
+}
+
+.prose blockquote p {
+  margin: 0 0 0.4em;
+  text-indent: 0;
 }
 
 .prose hr {
@@ -81,11 +82,10 @@ article {
   border-top: 1px solid var(--line);
 }
 
-/* Strong text: highlighter background */
+/* Strong text: authentic weight 500 + highlighter background */
 .prose strong,
 .prose b {
-  font-weight: inherit;
-  color: inherit;
+  font-weight: 500;
   background: linear-gradient(
     to bottom,
     transparent 8%,
@@ -100,7 +100,7 @@ article {
 }
 
 .prose em {
-  font-family: "Tuffy Kai", "Kaiti TC", "STKaiti", serif;
+  font-family: var(--f-kai);
   font-style: normal;
 }
 
@@ -111,11 +111,6 @@ s {
   opacity: 0.72;
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-}
-
-del a,
-s a {
-  color: inherit;
 }
 
 /* ---------- Code ---------- */
@@ -191,7 +186,7 @@ article .highlight td:first-child code span {
   color: rgb(255 255 255 / 40%);
 }
 
-/* ---------- Tables (horizontal scroll, excluding code highlight tables) ---------- */
+/* ---------- Tables (excluding code highlight tables) ---------- */
 .prose table:not(.highlight table) {
   display: block;
   width: max-content;
@@ -214,7 +209,7 @@ article .highlight td:first-child code span {
   color: var(--heading);
 }
 
-/* ---------- Math (horizontal scroll for KaTeX display blocks) ---------- */
+/* ---------- Math ---------- */
 .katex-display {
   max-width: 100%;
   overflow-x: auto;
@@ -233,33 +228,31 @@ figure {
 figcaption {
   max-width: 700px;
   padding: 0 8px;
-  font-family: "Tuffy Kai", "Kaiti TC", "STKaiti", serif;
+  font-family: var(--f-kai);
   font-size: 0.9rem;
   line-height: 1.45;
   text-align: center;
   color: var(--muted);
 }
 
-.prose img {
+.prose img:not(figure img) {
   margin: 2em auto;
 }
 
-.prose figure img {
-  margin: 0;
-}
-
 .img-apple {
+  width: auto;
+  height: auto;
   max-width: min(100%, 700px);
   max-height: 70vh;
-  margin: 0;
-  object-fit: contain;
   border-radius: 8px;
-  box-shadow: 0 4px 8px rgb(0 0 0 / 10%);
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 10%),
+    0 1px 2px rgb(0 0 0 / 6%);
 }
 
-/* ---------- Reading Progress Bar ---------- */
+/* ---------- Reading Progress Bar (Articles Only) ---------- */
 @supports (animation-timeline: scroll()) {
-  body:has(article)::before {
+  body:has(.book-end)::before {
     content: "";
     position: fixed;
     inset: 0 0 auto;
@@ -272,7 +265,7 @@ figcaption {
     animation-timeline: scroll(root);
   }
 
-  html.dark body:has(article)::before {
+  html.dark body:has(.book-end)::before {
     background: var(--f-accent);
   }
 
@@ -291,9 +284,16 @@ figcaption {
     -webkit-hyphens: auto;
     line-height: 1.8;
   }
+
   .prose pre,
   .prose blockquote,
   .prose table {
     text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .prose blockquote {
+    margin-inline: 1em;
   }
 }

@@ -10,7 +10,7 @@
 }
 
 html {
-  overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -19,6 +19,7 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--latin), var(--zh);
+  font-synthesis: none;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -50,5 +51,16 @@ ol {
 .latin {
   font-family: var(--latin);
   font-weight: 400;
-  font-synthesis: none;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

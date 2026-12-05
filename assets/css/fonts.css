@@ -74,7 +74,3 @@
   font-style: normal;
   src: local("Georgia Bold"), local("Georgia-Bold");
 }
-
-@view-transition {
-  navigation: auto;
-}

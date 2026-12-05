@@ -1,5 +1,7 @@
 /* assets/css/tokens.css */
 :root {
+  color-scheme: light;
+
   --w: 744px;
   --bg: #f8f1e3;
   --fg: #2b1e16;
@@ -10,12 +12,21 @@
   --panel: rgb(0 0 0 / 3%);
   --highlight: rgb(234 189 87 / 70%);
   --code-bg: #262626;
+
+  --f-ink: #2e2822;
+  --f-mute: #85796c;
+  --f-accent: #6e3a4d;
+
+  --f-kai: "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+  --f-song: "Tuffy Song", "Songti TC", "Songti SC", "STSong", "PMingLiU", "SimSun", serif;
   --zh: "Tuffy Song", "Songti TC", "Tuffy Kai", "Noto Serif CJK SC", serif;
   --latin: "Iowan Old Style", "Latin Serif", Georgia, "Noto Serif";
   --latin-bold: "Iowan Old Style", "Latin Serif Bold", Georgia, "Noto Serif";
 }
 
 html.dark {
+  color-scheme: dark;
+
   --bg: #252422;
   --fg: #fff;
   --text: #d1d5db;
@@ -24,4 +35,8 @@ html.dark {
   --line: #404040;
   --panel: rgb(255 255 255 / 8%);
   --code-bg: rgb(0 0 0 / 50%);
+
+  --f-ink: #e9e1d3;
+  --f-mute: #a89c8d;
+  --f-accent: #d9a3b4;
 }

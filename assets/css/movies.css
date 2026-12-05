@@ -48,13 +48,6 @@ html.dark .prose .wall {
   flex-direction: column;
   width: 100%;
   border-bottom: 0;
-  color: inherit;
-  font-weight: inherit;
-  text-decoration: none;
-}
-
-.prose a.poster-card:hover {
-  inset: auto;
 }
 
 .prose a.poster-card:focus-visible {
@@ -65,7 +58,6 @@ html.dark .prose .wall {
 
 .prose .poster-img,
 .poster-fallback {
-  display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   margin: 0 0 0.55rem;
@@ -130,7 +122,6 @@ html.dark .prose .wall {
 }
 
 .poster-year {
-  display: block;
   margin-top: auto;
   padding-top: 0.2rem;
   color: var(--muted);
@@ -151,14 +142,8 @@ html.dark .prose .wall {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.8125rem;
-  font-weight: 400;
 }
 
 .prose .wall-note p {
   margin: 0.5em 0;
-}
-
-.prose .wall-note a {
-  color: inherit;
-  font-weight: inherit;
 }
