@@ -140,11 +140,11 @@ body .main:not(.main--wide) {
   font-size: 1.05rem;
   letter-spacing: 0.14em;
   color: var(--f-accent);
-  border-bottom: none;
+  border-bottom: 1px dashed transparent;
 }
 
 .home .home-nav a:hover {
-  border-bottom: 1px dashed currentColor;
+  border-bottom-color: currentColor;
 }
 
 .home .home-posts {
@@ -240,12 +240,12 @@ body .main:not(.main--wide) {
   font-size: 0.96rem;
   letter-spacing: 0.12em;
   color: var(--f-accent);
-  border-bottom: none;
+  border-bottom: 1px dashed transparent;
 }
 
 .runhead-nav a:hover,
 .runhead-nav a[aria-current="page"] {
-  border-bottom: 1px dashed currentColor;
+  border-bottom-color: currentColor;
 }
 
 /* ---------- Book Pages: Articles, About, Contact ---------- */
