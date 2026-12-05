@@ -1,6 +1,6 @@
 +++
-title = "关于"
-description = "关于锺承霖"
+title = "關於"
+description = "關於锺承霖"
 date = "2024-04-30"
 aliases = ["about-us", "about-hugo", "contact"]
 author = "锺承霖"
