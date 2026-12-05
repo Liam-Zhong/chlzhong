@@ -45,6 +45,15 @@ body .main:not(.main--wide) {
 }
 
 /* ---------- Home Page: Title Leaf (Kai) ---------- */
+.home .home-name {
+    margin: 0 0 2.2rem;
+    font-family: "Tuffy-Title", var(--f-kai);
+    font-weight: 400;
+    font-size: clamp(2rem, 7vw, 2.6rem);
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    color: var(--f-accent);
+}
 
 .home {
     color: var(--f-ink);
