@@ -4,7 +4,7 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/Tuffy-Title.woff2") format("woff2");
+  src: url("/fonts/TuffyTitle.woff2") format("woff2");
   unicode-range: U+627F, U+9716;
 }
 
@@ -19,7 +19,7 @@
     local("Kaiti TC"),
     local("BiauKaiTC-Regular"),
     local("BiauKai"),
-    url("/fonts/Tuffy-Kai.woff2") format("woff2");
+    url("/fonts/TuffyKai.woff2") format("woff2");
   unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F, U+FF00-FFEF, U+2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+00B7;
 }
 
@@ -32,7 +32,7 @@
     local("STSongti-TC-Regular"),
     local("Songti TC Regular"),
     local("Songti TC"),
-    url("/fonts/Tuffy-Song-R.woff2") format("woff2");
+    url("/fonts/TuffySong-R.woff2") format("woff2");
   unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F, U+FF00-FFEF, U+2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+00B7;
 }
 
@@ -45,7 +45,7 @@
     local("STSongti-TC-Bold"),
     local("Songti TC Bold"),
     local("Songti TC"),
-    url("/fonts/Tuffy-Song-M.woff2") format("woff2");
+    url("/fonts/TuffySong-M.woff2") format("woff2");
   unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F, U+FF00-FFEF, U+2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+00B7;
 }
 
@@ -57,7 +57,7 @@
   src:
     local("STSongti-TC-Bold"),
     local("Songti TC Bold"),
-    url("/fonts/Tuffy-Song-SB.woff2") format("woff2");
+    url("/fonts/TuffySong-SB.woff2") format("woff2");
   unicode-range: U+4E00-9FFF, U+3400-4DBF, U+3000-303F, U+FF00-FFEF, U+2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+00B7;
 }
 
