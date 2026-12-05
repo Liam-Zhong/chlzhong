@@ -1,0 +1,104 @@
+{{- $title := cond .IsHome site.Title (printf "%s · %s" .Title site.Title) -}}
+{{- $desc := site.Params.description | default site.Title -}}
+{{- if .Params.password -}}
+    {{- $desc = "这一篇需要密码才能阅读。" -}}
+{{- else if .Description -}}
+    {{- $desc = .Description -}}
+{{- else if .IsPage -}}
+    {{- with .Summary -}}
+        {{- $desc = . | plainify | htmlUnescape | strings.TrimSpace | truncate 160 -}}
+    {{- end -}}
+{{- end -}}
+
+{{- $og := false -}}
+{{- $base := resources.Get "images/og-base.png" -}}
+{{- $titleFont := resources.Get "fonts/GenYoMin2TW-SB.otf" -}}
+{{- $subFont := or (resources.Get "fonts/GenYoMin2TW-M.otf") $titleFont -}}
+
+{{- if and $base $titleFont -}}
+    {{- $raw := cond .IsHome (site.Params.name | default site.Title) (.Title | default site.Title) -}}
+    {{- $raw = replaceRE `[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]` "" $raw -}}
+    {{- $raw = replaceRE `\s+` " " $raw | strings.TrimSpace -}}
+
+    {{- /* CJK = 2 units, ASCII = 1 unit, max 22 units/line, max 3 lines */ -}}
+    {{- $lines := slice -}}
+    {{- $cur := "" -}}
+    {{- $u := 0 -}}
+    {{- $done := false -}}
+    {{- range strings.Split $raw "" -}}
+        {{- if not $done -}}
+            {{- $cw := cond (gt (len .) 1) 2 1 -}}
+            {{- if gt (add $u $cw) 22 -}}
+                {{- if eq (len $lines) 2 -}}
+                    {{- $lines = $lines | append (dict "text" (printf "%s…" (strings.TrimRight " " $cur)) "u" (add $u 2)) -}}
+                    {{- $cur = "" -}}
+                    {{- $done = true -}}
+                {{- else -}}
+                    {{- $lines = $lines | append (dict "text" (strings.TrimRight " " $cur) "u" $u) -}}
+                    {{- $cur = strings.TrimLeft " " . -}}
+                    {{- $u = cond (eq $cur "") 0 $cw -}}
+                {{- end -}}
+            {{- else -}}
+                {{- $cur = printf "%s%s" $cur . -}}
+                {{- $u = add $u $cw -}}
+            {{- end -}}
+        {{- end -}}
+    {{- end -}}
+    {{- if and (not $done) $cur -}}
+        {{- $lines = $lines | append (dict "text" $cur "u" $u) -}}
+    {{- end -}}
+
+    {{- $n := len $lines -}}
+    {{- $size := cond (eq $n 1) 72 (cond (eq $n 2) 58 50) -}}
+    {{- $step := add $size 24 -}}
+    {{- $startY := cond (eq $n 1) 248 (cond (eq $n 2) 216 186) -}}
+
+    {{- $img := $base -}}
+    {{- range $i, $line := $lines -}}
+        {{- $x := div (sub 1200 (div (mul $line.u $size) 2)) 2 -}}
+        {{- if lt $x 80 -}}{{- $x = 80 -}}{{- end -}}
+        {{- $img = $img.Filter (images.Text $line.text (dict
+            "color" "#2e2822"
+            "size" $size
+            "x" $x
+            "y" (add $startY (mul $i $step))
+            "font" $titleFont
+        )) -}}
+    {{- end -}}
+
+    {{- $sub := cond .IsHome (site.Params.bio | default "chlzhong.org") (site.Params.name | default site.Title) -}}
+    {{- $subU := 0 -}}
+    {{- range strings.Split $sub "" -}}
+        {{- $subU = add $subU (cond (gt (len .) 1) 2 1) -}}
+    {{- end -}}
+    {{- $subSize := 30 -}}
+    {{- $subX := div (sub 1200 (div (mul $subU $subSize) 2)) 2 -}}
+    {{- $subY := add $startY (add (mul $n $step) 14) -}}
+
+    {{- $img = $img.Filter (images.Text $sub (dict
+        "color" "#85796c"
+        "size" $subSize
+        "x" $subX
+        "y" $subY
+        "font" $subFont
+    )) -}}
+
+    {{- $og = $img.Process "jpg q85" -}}
+{{- end -}}
+
+<meta property="og:site_name" content="{{ site.Title }}">
+<meta property="og:type" content="{{ if and .IsPage (ne .Type "page") }}article{{ else }}website{{ end }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+{{- with $og }}
+<meta property="og:image" content="{{ .Permalink }}">
+<meta property="og:image:width" content="{{ .Width }}">
+<meta property="og:image:height" content="{{ .Height }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ .Permalink }}">
+{{- else }}
+<meta name="twitter:card" content="summary">
+{{- end }}
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $desc }}">

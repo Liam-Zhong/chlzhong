@@ -16,7 +16,9 @@
     <meta name="theme-color" content="#252422" media="(prefers-color-scheme: dark)">
     {{- $author := .Params.author | default site.Params.author | default site.Title -}}
     {{- $description := site.Params.description | default site.Title -}}
-    {{- if .Description -}}
+    {{- if .Params.password -}}
+        {{- $description = "这一篇需要密码才能阅读。" -}}
+    {{- else if .Description -}}
         {{- $description = .Description -}}
     {{- else if .IsPage -}}
         {{- with .Summary -}}
@@ -86,9 +88,7 @@
 
     {{- /* Production metadata */ -}}
     {{- if or hugo.IsProduction (eq site.Params.env "production") -}}
-        {{- partial "schema.html" . -}}
-        {{- partial "opengraph.html" . -}}
-        {{- partial "twitter_cards.html" . -}}
+        {{- partial "og.html" . -}}
         {{- range .AlternativeOutputFormats -}}
         <link
             rel="{{ .Rel }}"
