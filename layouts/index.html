@@ -1,6 +1,7 @@
 {{- define "main" -}}
 {{- $limit := site.Params.homePosts | default 6 -}}
 {{- $pages := where site.RegularPages "Type" "in" site.Params.mainSections -}}
+{{- $cnNums := slice "一" "二" "三" "四" "五" "六" "七" "八" "九" "十" -}}
 
 <div class="home">
     <header class="home-hero">
@@ -21,8 +22,11 @@
         {{- with site.Menus.main -}}
         <nav aria-label="主导航">
             <ul class="home-nav">
-                {{- range . -}}
-                <li><a href="{{ .URL }}">{{- .Name -}}</a></li>
+                {{- range $i, $item := . -}}
+                <li>
+                    <span class="home-nav-num" aria-hidden="true">{{- index $cnNums $i -}}</span>
+                    <a href="{{ $item.URL }}">{{- $item.Name -}}</a>
+                </li>
                 {{- end -}}
             </ul>
         </nav>
@@ -55,7 +59,7 @@
         </article>
         {{- end -}}
 
-        <p class="home-more"><a href="{{ `archives/` | relURL }}">»» 全部文章</a></p>
+        <p class="home-more"><a href="{{ `archives/` | relURL }}">余见目次</a></p>
     </section>
 </div>
 {{- end -}}
