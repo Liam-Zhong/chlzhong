@@ -243,11 +243,6 @@ body .main:not(.main--wide) {
   border-bottom: none;
 }
 
-.runhead-nav a::before {
-  content: "\2022";
-  margin-right: 0.55em;
-}
-
 .runhead-nav a:hover,
 .runhead-nav a[aria-current="page"] {
   border-bottom: 1px dashed currentColor;
@@ -567,7 +562,7 @@ body .main:not(.main--wide) {
 /* ---------- Interactive States & Responsive Layout ---------- */
 
 @media (hover: hover) and (pointer: fine) {
-  a:not(.runhead-title):not(.poster-card):hover {
+  :not(.runhead-nav, .book-turn) > a:not(.runhead-title, .poster-card):hover {
     position: relative;
     inset: 1px 0 0 1px;
   }
