@@ -82,12 +82,12 @@ description = "{{ .Summary }}"
 
 <div style="display: flex; justify-content: center; gap: 20px; align-items: flex-start; margin: 2em 0;">
   <div style="flex: 1; text-align: center;">
-    <img src="/images/暗尖.jpeg" alt="暗尖们" class="img-apple">
+    <img src="/images/暗尖.png" alt="暗尖们" class="img-apple">
     <small style="display: block; margin-top: 0.5em; color: #666;">暗尖们</small>
   </div>
 
   <div style="flex: 1; text-align: center;">
-    <img src="/images/明尖.jpeg" alt="明尖们" class="img-apple">
+    <img src="/images/明尖.png" alt="明尖们" class="img-apple">
     <small style="display: block; margin-top: 0.5em; color: #666;">明尖们</small>
   </div>
 </div>
