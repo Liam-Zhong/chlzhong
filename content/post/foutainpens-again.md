@@ -79,15 +79,22 @@ description = "{{ .Summary }}"
 
 对我来说，每只笔都有自己的故事。哪怕是垃圾如写乐的断杆，也是开学时候里不能磨灭的记忆。用百乐 78G 写下第一封情书，用英雄 100 作了两个月的练字，在不断的使用过程中她们好像是不同性格的女孩子，有源源不绝的可爱。
 
-
 <div style="display: flex; justify-content: center; gap: 20px; align-items: flex-start; margin: 2em 0;">
-  <div style="flex: 1; text-align: center;">
-    <img src="/images/暗尖.png" alt="暗尖们" class="img-apple">
-    <small style="display: block; margin-top: 0.5em; color: #666;">暗尖们</small>
-  </div>
 
-  <div style="flex: 1; text-align: center;">
-    <img src="/images/明尖.png" alt="明尖们" class="img-apple">
-    <small style="display: block; margin-top: 0.5em; color: #666;">明尖们</small>
-  </div>
+<div style="flex: 1; text-align: center;">
+
+![暗尖们](/images/暗尖.png)
+
+<small>暗尖们</small>
+
+</div>
+
+<div style="flex: 1; text-align: center;">
+
+![明尖们](/images/明尖.png)
+
+<small>明尖们</small>
+
+</div>
+
 </div>
