@@ -1,4 +1,4 @@
-{{- $author := site.Params.author | default site.Title -}}
+{{- $name := site.Params.name | default site.Title -}}
 {{- $rssURL := "index.xml" | absURL -}}
 
 <footer class="site-footer colophon">
@@ -6,7 +6,7 @@
         {{- with site.Copyright -}}
             {{ . }}
         {{- else -}}
-            &copy; {{ now.Year }} <a href="{{ `` | absURL }}">{{ $author }}</a>。
+            始于二四年八月 <a href="{{ `` | absURL }}">{{ $name }}</a>。
             保留版权，欢迎
             <a href="{{ $rssURL }}"
                rel="alternate"
