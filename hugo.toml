@@ -1,0 +1,53 @@
+baseURL = "https://chlzhong.org/"
+title = "承霖"
+language = "zh-TW"
+defaultContentLanguage = "zh-tw"
+enableInlineShortcodes = true
+disableKinds = ["taxonomy","term"]
+
+[params]
+    author = "钟承霖"
+
+    name = "承霖"
+    bio = "豆老师最美"
+    bioUrl = "https://chlzhong.org/post/poems-for-dollyaa/"
+    mainSections = ["post"]
+
+    github = "Liam-Zhong"
+    rss = true
+
+    disableHLJS = true
+
+    omdbApiKey = "7a5d2393"
+
+[markup]
+
+    [markup.goldmark.renderer]
+        unsafe = true
+
+    [markup.highlight]
+        style = "monokai"
+        lineNos = true
+        noClasses = true
+    [markup.goldmark.parser.attribute]
+        block = true
+
+[menu]
+
+    [[menu.main]]
+        identifier = "about"
+        name = "關於"
+        url = "/about/"
+        weight = 10
+
+    [[menu.main]]
+        identifier = "contact"
+        name = "通信"
+        url = "/contact/"
+        weight = 20
+
+    [[menu.main]]
+        identifier = "archives"
+        name = "目次"
+        url = "/archives/"
+        weight = 30

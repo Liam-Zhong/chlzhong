@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{ site.Language.Locale }}" dir="{{ site.Params.direction | default "ltr" }}">
+    {{- partial "head.html" . -}}
+
+    <body>
+        {{- /* .sheet defines the unified page measure for header, main content, and colophon */ -}}
+        <div class="sheet{{ if .Params.wide }} sheet--wide{{ end }}">
+            {{- partial "header.html" . -}}
+
+            <main class="{{ if .Params.wide }} main--wide{{ end }}">
+                {{- block "main" . -}}{{- end -}}
+            </main>
+
+            {{- if not (in (slice "/about/" "/contact/" "/archives/") .RelPermalink) -}}
+                {{- partial "footer.html" . -}}
+            {{- end -}}
+        </div>
+    </body>
+</html>

@@ -1,0 +1,95 @@
+/* assets/css/base.css*/
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  text-autospace: normal;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-latin), var(--font-song);
+  font-synthesis: none;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 列表默认无符号；正文里的列表由 book.css 恢复 */
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+::selection {
+  color: #000;
+  background: #bfb5a3;
+}
+
+.latin,
+.book-body {
+  font-family: var(--font-latin), var(--font-song);
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-feature-settings: "onum" 1, "pnum" 1;
+}
+
+:is(.toc-date, .poster-year, table, code, pre, kbd) .latin,
+:is(.toc-date, .poster-year, table, code, pre, kbd) {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1, "onum" 0;
+}
+
+:is(.book-body, .home, .colophon) a {
+  padding-bottom: 1px;
+  border-bottom: 1px dashed currentColor;
+}
+
+:is(.book-body, .home, .colophon) a:hover {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

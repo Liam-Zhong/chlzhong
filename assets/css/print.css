@@ -1,0 +1,156 @@
+/* assets/css/print.css */
+
+/* ========== 页面：A4，天头地脚，书眉与页码 ========== */
+
+@page {
+  size: A4;
+  margin: 26mm 28mm 30mm;
+
+  @top-center {
+    content: "承霖";
+    font: 9pt "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+    letter-spacing: 0.5em;
+    color: #8a7f73;
+  }
+
+  @bottom-center {
+    content: counter(page, cjk-decimal);
+    font: 9pt "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+    letter-spacing: 0.15em;
+    color: #8a7f73;
+  }
+}
+
+@page :first {
+  @top-center {
+    content: none;
+  }
+}
+
+@media print {
+
+  :root,
+  html.dark {
+    color-scheme: light;
+
+    --paper: #fff;
+    --ink: #1f1a16;
+    --muted: #5f564d;
+    --accent: #5a2c3d;
+    --rule: rgb(0 0 0 / 35%);
+    --leading: 1.8;
+  }
+
+  html {
+    scrollbar-gutter: auto;
+  }
+
+ 
+  .runhead,
+  .book-turn,
+  .site-footer,
+  .colophon,
+  .login-box {
+    display: none !important;
+  }
+
+  body::before {
+    display: none !important;    }
+
+
+  .book,
+  .book-body {
+    font-size: 19pt;
+  }
+
+  .book {
+    padding-top: 0;
+  }
+
+  .book-title {
+    font-size: 1.5em;
+    letter-spacing: 0.14em;
+  }
+
+  .book-head {
+    break-after: avoid;
+  }
+
+  .book-body {
+    orphans: 2;
+    widows: 2;
+  }
+
+  .book-body :is(h1, h2, h3, h4) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  .book-body :is(figure, pre, blockquote, table, .highlight) {
+    break-inside: avoid;
+  }
+
+
+  .book-body :is(strong, b) {
+    background: none;
+    border-radius: 0;
+    padding-inline: 0;
+    text-emphasis: filled dot var(--accent);
+    text-emphasis-position: under right;
+  }
+
+  .book-body :is(mark, .dot) {
+    text-emphasis-color: var(--accent);
+  }
+
+  .book-body a {
+    padding-bottom: 0;
+    border-bottom: 0.5pt dotted currentColor;
+  }
+
+  .book-end {
+    break-before: avoid;
+  }
+
+
+  .book-body pre {
+    color: var(--ink);
+    background: none;
+    border: 0.5pt solid var(--rule);
+    border-radius: 0;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .book-body .highlight > div {
+    background: none;
+    overflow: visible;
+  }
+
+  .book-body .highlight :is(pre, code, span) {
+    color: inherit !important;
+    background: none !important;
+  }
+
+  .book-body table:not(.highlight table) {
+    overflow: visible;
+  }
+
+  .book-body img {
+    max-height: 150mm;
+    width: auto;
+  }
+
+  .img-apple {
+    border-radius: 0;
+    box-shadow: none;
+    max-height: 150mm;
+  }
+
+  /* ========== 电影墙：保证全部页面都被渲染 ========== */
+
+  .wall-year {
+    content-visibility: visible !important;
+  }
+}

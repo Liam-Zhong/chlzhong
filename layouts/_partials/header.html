@@ -1,0 +1,15 @@
+{{- /* Running head for inner pages. Hidden on home page. */ -}}
+{{- if not .IsHome -}}
+<header class="runhead">
+    <a class="runhead-title" href="{{ site.Home.RelPermalink }}">{{- site.Title -}}</a>
+
+    {{- with site.Menus.main -}}
+    <nav class="runhead-nav" aria-label="主导航">
+        {{- range . -}}
+        {{- $active := or ($.IsMenuCurrent "main" .) (and (ne .URL "/") (strings.HasPrefix $.RelPermalink .URL)) -}}
+        <a href="{{ .URL }}"{{ if $active }} aria-current="page"{{ end }}>{{- .Name -}}</a>
+        {{- end -}}
+    </nav>
+    {{- end -}}
+</header>
+{{- end -}}

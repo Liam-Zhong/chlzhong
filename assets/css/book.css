@@ -1,0 +1,460 @@
+/* assets/css/book.css*/
+
+/* ========== 1. Shell & Title ========== */
+
+.book,
+.book-body {
+  font-size: var(--fs-body);
+}
+
+.book {
+  padding-top: clamp(2.8rem, 8vh, 5rem);
+}
+
+.book-head {
+  text-align: center;
+}
+
+.book-title {
+  margin: 0;
+  font-family: var(--font-song);
+  font-weight: 600;
+  font-size: 1.6em;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+  text-wrap: balance;
+  color: var(--accent);
+}
+
+.book-rule {
+  margin: 1.6rem auto 2.8rem;
+}
+
+/* ========== 2. Body ========== */
+
+.book,
+.book-body {
+  font-family: var(--font-song);
+  line-height: var(--leading);
+}
+
+.book-body {
+  text-align: justify;
+  text-justify: inter-ideograph;
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-rendering: optimizeLegibility;
+}
+
+.book-body > :first-child:not(h1, h2, h3, h4) {
+  margin-top: 0;
+}
+
+/* 段落首行缩进 */
+.book-body p {
+  margin: 0 0 0.5em;
+  text-wrap: pretty;
+}
+
+.book-body > p {
+  text-indent: var(--indent);
+}
+
+.book-body :is(li, blockquote, dd) p + p {
+  margin-top: 0.6em;
+}
+
+.book-body :is(.flush, .center, .right),
+.flush .book-body p,
+.book-body.flush p,
+.book-body .flush p {
+  text-indent: 0;
+}
+
+.book-body .flush,
+.flush .book-body p,
+.book-body.flush p,
+.book-body .flush p {
+  text-align: left;
+}
+
+.book-body .center {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.book-body .right {
+  text-align: right;
+}
+
+.book-body .bold {
+  font-weight: 600;
+}
+
+/* ========== 3. Headings ========== */
+
+.book-body :is(h1, h2, h3, h4) {
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+/* 章：宋体 600，居中，朱 */
+.book-body :is(h1, h2) {
+  margin: 2.6em 0 1em;
+  font-family: var(--font-song);
+  font-weight: 600;
+  font-size: 1.25em;
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: var(--accent);
+}
+
+/* 节：楷体，墨色，顶格；字号不小于正文 */
+.book-body :is(h3, h4) {
+  margin: 2em 0 0.5em;
+  font-family: var(--font-kai);
+  font-size: 1.05em;
+  line-height: 1.7;
+  letter-spacing: 0.1em;
+  text-align: left;
+}
+
+.book-body h4 {
+  font-size: 1em;
+}
+
+/* ========== 4. Inline ========== */
+
+/* 链接的下划线在 base.css */
+.book-body sup a {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+/* 强调（**加粗**）：500 字重 + 荧光笔底 */
+.book-body :is(strong, b) {
+  font-weight: 500;
+  background: linear-gradient(
+    to bottom,
+    transparent 8%,
+    var(--highlight) 8%,
+    var(--highlight) 92%,
+    transparent 92%
+  );
+  border-radius: 0.35em;
+  padding-inline: 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.book-body :is(mark, .dot) {
+  color: inherit;
+  background: none;
+  text-emphasis: filled dot;
+  text-emphasis-position: under right;
+}
+
+.book-body em {
+  font-family: var(--font-kai);
+  font-style: normal;
+}
+
+.book-body :is(del, s) {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.book-body a {
+  overflow-wrap: anywhere;
+}
+
+/* ========== 5. Lists, Quotes, Rules ========== */
+
+.book-body :is(ul, ol) {
+  margin: 1.25em 0;
+  padding-left: 1.625em;
+}
+
+.book-body ul {
+  list-style: disc;
+}
+
+.book-body ol {
+  list-style: decimal;
+}
+
+.book-body li {
+  margin: 0.5em 0;
+}
+
+.book-body blockquote {
+  margin: 0.85em var(--quote-right) 0.85em var(--quote-left);
+  font-family: var(--font-kai);
+  font-size: 0.85em;
+  font-style: normal;
+  letter-spacing: -0.03em;
+}
+.book-body blockquote .latin {
+  letter-spacing: 0;
+}
+.book-body blockquote p {
+  text-wrap: normal;
+}
+.book-body blockquote:has(br) {
+  text-align: left;
+}
+
+.book-body hr {
+  width: 3em;
+  margin: 2.2em auto;
+  border: 0;
+  border-top: 1px solid var(--muted);
+}
+
+/* ========== 6. Code ========== */
+/* 字体族在 base.css */
+
+/* 长代码折行 */
+.book-body :not(pre) > code {
+  padding: 0.05em 0.3em;
+  overflow-wrap: anywhere;
+  font-size: 0.875em;
+  background: var(--panel);
+  border-radius: 2px;
+}
+
+.book-body pre {
+  max-width: 100%;
+  margin: 1.7em 0;
+  padding: 0.85em 1.15em;
+  overflow-x: auto;
+  direction: ltr;
+  font-size: 0.875em;
+  line-height: 1.7;
+  color: #e5e5e5;
+  background: var(--code-bg);
+  border-radius: 6px;
+}
+
+.book-body pre code {
+  color: inherit;
+}
+
+/* Hugo 语法高亮 */
+.book-body .highlight {
+  max-width: 100%;
+  margin: 2rem 0;
+}
+
+.book-body .highlight pre {
+  margin: 0;
+  background: transparent;
+}
+
+.book-body .highlight > div {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+
+.book-body .highlight table {
+  margin: 0;
+  width: auto;
+  table-layout: fixed;
+}
+
+.book-body .highlight tr {
+  display: flex;
+}
+
+.book-body .highlight td {
+  min-width: 0;   
+  padding: 0;
+  border: 0;
+}
+
+.book-body .highlight td:first-child code span {
+  display: block;
+  min-width: 1.05em;
+  margin-right: 0 !important;
+  padding: 0 !important;
+  text-align: right;
+  color: rgb(255 255 255 / 40%);
+}
+
+/* ========== 7. Tables, Math, Figures ========== */
+
+/* 三线表：上下墨线，表头下一线，行间只留淡线 */
+.book-body table:not(.highlight table) {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 2em auto;
+  overflow-x: auto;
+  font-size: 0.875em;
+  border-collapse: collapse;
+  border-block: 1px solid var(--ink);
+}
+
+.book-body :is(th, td) {
+  min-width: 4em;
+  padding: 0.5714em;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+
+.book-body th {
+  font-weight: 500;
+  border-bottom-color: var(--ink);
+}
+
+.book-body tr:last-child td {
+  border-bottom: 0;
+}
+
+.book-body .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.4em 0;
+}
+
+.book-body figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.6em;
+  margin: 1.8em 0;
+}
+
+.book-body figcaption {
+  width: 100%;
+  max-width: 43.75rem;
+  padding: 0 0.5rem;
+  font-family: var(--font-kai);
+  font-size: 0.85em;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+}
+
+.book-body img:not(figure img) {
+  margin: 2em auto;
+}
+
+.img-apple {
+  width: auto;
+  height: auto;
+  max-width: min(100%, 43.75rem);
+  border-radius: 8px;
+  box-shadow:
+    0 4px 12px rgb(0 0 0 / 10%),
+    0 1px 2px rgb(0 0 0 / 6%);
+}
+
+/* ========== 8. End Mark & Prev/Next ========== */
+
+.book-end {
+  margin: 3rem 0 0;
+  font-family: var(--font-kai);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-align: center;
+  color: var(--muted);
+}
+
+.book-end::before,
+.book-end::after {
+  content: "\2014";
+  margin: 0 0.9em;
+  letter-spacing: 0;
+}
+
+.book-turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-kai);
+}
+
+.book-turn a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: 48%;
+  color: var(--ink);
+}
+
+.turn-next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.turn-label {
+  font-size: 0.85em;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+}
+
+.turn-title {
+  font-size: 0.95em;
+  line-height: 1.7;
+}
+
+.book-turn a:hover .turn-title {
+  color: var(--accent);
+}
+
+/* ========== 9. Reading Progress（仅有 .book-end 的页面）========== */
+
+@supports (animation-timeline: scroll()) {
+  body:has(.book-end)::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 1px;
+    z-index: 60;
+    background: var(--progress);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
+
+  @keyframes read-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+/* ========== 10. Narrow Screens ========== */
+
+@media (max-width: 48em) {
+  .book-title {
+    font-size: 1.4em;
+  }
+
+  .book-body :is(pre, table) {
+    text-align: left;
+  }
+}
+
+/* ========== 11. Other Languages ==========
+ * 页面语言是 zh；只有内容里给某段写了 lang="fr" / "en" 才会命中。
+ * 西文：左对齐、自动断词、字距归零、em 用斜体。 */
+
+.book-body :is(:lang(fr), :lang(en)) {
+  text-align: left;
+  hyphens: auto;
+  letter-spacing: 0;
+}
+
+.book-body :is(em, i):is(:lang(fr), :lang(en)) {
+  font-style: italic;
+}

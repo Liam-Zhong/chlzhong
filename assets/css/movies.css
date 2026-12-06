@@ -1,0 +1,150 @@
+/* assets/css/movies.css */
+.wall-year:first-of-type > h2 {
+  margin-top: 0;
+}
+
+.wall-year + .wall-year {
+  margin-top: 2.5rem;
+}
+
+.wall-year:nth-of-type(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
+.book-body .wall {
+  --poster-border: rgb(43 30 22 / 10%);
+  --poster-shadow: 0 1px 2px rgb(43 30 22 / 10%), 0 8px 20px -8px rgb(43 30 22 / 26%);
+  --poster-shadow-hover: 0 2px 6px rgb(43 30 22 / 14%), 0 16px 28px -8px rgb(43 30 22 / 36%);
+
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html.dark .book-body .wall {
+  --poster-border: rgb(255 255 255 / 8%);
+  --poster-shadow: 0 10px 24px -8px rgb(0 0 0 / 55%);
+  --poster-shadow-hover: 0 18px 32px -8px rgb(0 0 0 / 70%);
+}
+
+@media (min-width: 40em) {
+  .book-body .wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+  }
+}
+
+.book-body .wall > li {
+  display: flex;
+  margin: 0;
+}
+
+.book-body .poster-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.book-body a.poster-card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.book-body .poster-img,
+.poster-fallback {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  margin: 0 0 0.55rem;
+  border: 1px solid var(--poster-border);
+  border-radius: 4px;
+  background: var(--panel);
+  box-shadow: var(--poster-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.book-body .poster-img {
+  object-fit: cover;
+}
+
+.poster-fallback {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (hover: hover) {
+  .book-body a.poster-card:hover .poster-img,
+  .book-body a.poster-card:hover .poster-fallback {
+    transform: translateY(-4px);
+    box-shadow: var(--poster-shadow-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-body .poster-img,
+  .poster-fallback {
+    transition: none;
+  }
+
+  .book-body a.poster-card:hover .poster-img,
+  .book-body a.poster-card:hover .poster-fallback {
+    transform: none;
+  }
+}
+
+.poster-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+@media (min-width: 40em) {
+  .poster-title {
+    font-size: 0.9375rem;
+  }
+}
+
+.poster-year {
+  margin-top: auto;
+  padding-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 40em) {
+  .poster-year {
+    font-size: 0.8125rem;
+  }
+}
+
+.book-body .wall-note {
+  max-width: 40rem;
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.book-body .wall-note p {
+  margin: 0.5em 0;
+}

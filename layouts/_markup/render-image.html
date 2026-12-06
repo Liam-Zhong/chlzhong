@@ -1,0 +1,84 @@
+{{- /* Markdown image render hook: WebP conversion, responsive srcset, and natural proportions */ -}}
+{{- $u := urls.Parse .Destination -}}
+{{- $src := "" -}}
+{{- $srcset := slice -}}
+{{- $width := 0 -}}
+{{- $height := 0 -}}
+
+{{- /* Aligned with .sheet (padding: 0 1.25rem) and .img-apple (max-width: min(100%, 700px)) */ -}}
+{{- $maxWidth := 700 -}}
+{{- $hiDpiThreshold := 700 -}}
+{{- $hiDpiCap := 1400 -}}
+
+{{- if not $u.IsAbs -}}
+    {{- $path := $u.Path | strings.TrimPrefix "/" | strings.TrimPrefix "./" -}}
+    {{- if and $path (not (strings.HasSuffix $path "/")) -}}
+        {{- with or (.PageInner.Resources.Get $path) (resources.Get $path) -}}
+            {{- $img := . -}}
+            {{- if ne $img.MediaType.MainType "image" -}}
+                {{- warnf "render-image: %s references non-image resource %q" $.Page.Path $.Destination -}}
+            {{- else if eq $img.MediaType.SubType "svg" -}}
+                {{- $src = $img.RelPermalink -}}
+            {{- else if or (le $img.Width 0) (le $img.Height 0) -}}
+                {{- warnf "render-image: %s has unreadable dimensions for %s, using original" $.Page.Path $path -}}
+                {{- $src = $img.RelPermalink -}}
+            {{- else if not (in (slice "jpeg" "png" "webp") $img.MediaType.SubType) -}}
+                {{- $src = $img.RelPermalink -}}
+                {{- $width = $img.Width -}}
+                {{- $height = $img.Height -}}
+            {{- else -}}
+                {{- $targets := slice (cond (gt $img.Width $maxWidth) $maxWidth $img.Width) -}}
+                {{- if gt $img.Width $hiDpiThreshold -}}
+                    {{- $targets = $targets | append (cond (gt $img.Width $hiDpiCap) $hiDpiCap $img.Width) -}}
+                {{- end -}}
+
+                {{- range $w := $targets -}}
+                    {{- with try ($img.Resize (printf "%dx webp q92" $w)) -}}
+                    
+                        {{- with .Err -}}
+                            {{- warnf "render-image: %s failed to resize %s (%dw): %v" $.Page.Path $path $w . -}}
+                        {{- else with .Value -}}
+                            {{- if not $src -}}
+                                {{- $src = .RelPermalink -}}
+                                {{- $width = .Width -}}
+                                {{- $height = .Height -}}
+                            {{- end -}}
+                            {{- $srcset = $srcset | append (printf "%s %dw" .RelPermalink .Width) -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
+
+                {{- if not $src -}}
+                    {{- $src = $img.RelPermalink -}}
+                    {{- $width = $img.Width -}}
+                    {{- $height = $img.Height -}}
+                {{- end -}}
+            {{- end -}}
+        {{- end -}}
+    {{- else if strings.HasSuffix $path "/" -}}
+        {{- warnf "render-image: %s references directory path %q" $.Page.Path $.Destination -}}
+    {{- end -}}
+{{- end -}}
+
+{{- if not $src -}}
+    {{- $src = .Destination | safeURL -}}
+{{- end -}}
+
+<figure>
+    <img
+        src="{{ $src }}"
+        {{- if gt (len $srcset) 1 }}
+        srcset="{{ collections.Delimit $srcset ", " }}"
+        sizes="(max-width: 740px) calc(100vw - 40px), 700px"
+        {{- end }}
+        alt="{{ .Text }}"
+        {{- with .Title }} title="{{ . }}"{{ end }}
+        class="img-apple"
+        {{- if and (gt $width 0) (gt $height 0) }} width="{{ $width }}" height="{{ $height }}"{{ end }}
+        {{- if gt .Ordinal 0 }} loading="lazy"{{ end }}
+        decoding="async"
+    />
+    {{- with .Text -}}
+    <figcaption>{{ . }}</figcaption>
+    {{- end -}}
+</figure>
