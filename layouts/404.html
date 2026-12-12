@@ -1,0 +1,643 @@
+{{- define "main" -}}
+<article class="book nf-book">
+    <header class="book-head">
+        <h1 class="book-title">四〇四</h1>
+    </header>
+
+    <hr class="book-rule">
+
+    <div class="book-body nf-body">
+        <p class="nf-desc">
+            此頁付丙，或已遷往別處。<br>
+        </p>
+
+        <nav class="nf-nav" aria-label="页面跳转">
+            <a href="{{ "/" | relURL }}">返歸首頁</a>
+            <span class="nf-sep" aria-hidden="true">·</span>
+            <a href="{{ "archives/" | relURL }}">重見目次</a>
+        </nav>
+
+        <section class="g2048" aria-label="二〇四八小游戏">
+            <div class="g2048-head">
+                <div class="g2048-scores">
+                    <div class="g2048-stat" id="gScoreBox">
+                        <span class="g2048-label">現得</span>
+                        <span class="g2048-val" id="gScore">0</span>
+                    </div>
+                    <div class="g2048-stat">
+                        <span class="g2048-label">最高</span>
+                        <span class="g2048-val" id="gBest">0</span>
+                    </div>
+                </div>
+                <button type="button" class="g2048-btn is-primary" id="gNew">重開一局</button>
+            </div>
+
+            <div class="g2048-stage" id="gStage">
+                <div class="g2048-inner">
+                    <div class="g2048-grid" aria-hidden="true">
+                        <div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div>
+                        <div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div>
+                        <div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div>
+                        <div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div><div class="g2048-cell"></div>
+                    </div>
+                    <div class="g2048-tiles" id="gTiles" role="grid" aria-label="四乘四棋盘"></div>
+                </div>
+
+                <div class="g2048-banner" id="gWin" hidden>
+                    <span>二〇四八已成</span>
+                    <button type="button" class="g2048-btn" id="gKeep">繼續推演</button>
+                </div>
+
+                <div class="g2048-overlay" id="gOver" hidden>
+                    <p class="g2048-over-title">局終 · 無路可走</p>
+                    <p class="g2048-over-sub" id="gFinalScore">最終得分 0</p>
+                    <button type="button" class="g2048-btn is-primary" id="gRetry">再來一局</button>
+                </div>
+            </div>
+        </section>
+    </div>
+</article>
+
+<style>
+footer { display: none !important; }
+.nf-body { text-align: center; }
+.nf-desc { margin: 0 auto 1.05rem; color: var(--ink); line-height: 1.9; }
+
+.nf-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  height: 1.85rem;
+  margin-bottom: 2rem;
+  font-size: .9375rem;
+  letter-spacing: .08em;
+  contain: layout;
+}
+.nf-nav a { display: inline-block; line-height: 1.4; }
+.nf-sep { color: var(--muted); }
+
+.g2048 {
+  --g-accent: #7a2634;
+  --g-accent-ink: #faf5ee;
+  --g-board-bg: color-mix(in srgb, var(--panel, #efe8da) 82%, #dfd4c0 18%);
+  --g-cell-bg: color-mix(in srgb, var(--bg, #f7f2e7) 72%, var(--panel, #efe8da) 28%);
+  --g-line: rgb(43 30 22 / 18%);
+  --g-line-strong: rgb(43 30 22 / 36%);
+  --g-gap: 8px;
+  max-width: 372px;
+  margin: 0 auto 1rem;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout;
+}
+
+@media (prefers-color-scheme: dark) {
+.g2048 {
+  --g-accent: #a8384b;
+  --g-accent-ink: #fff7f5;
+  --g-board-bg: rgb(255 255 255 / 5%);
+  --g-cell-bg: rgb(255 255 255 / 4%);
+  --g-line: rgb(235 224 208 / 16%);
+  --g-line-strong: rgb(235 224 208 / 34%);
+}
+}
+
+.g2048-head {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.g2048-scores { display: flex; gap: .5rem; }
+
+.g2048-stat {
+  position: relative;
+  min-width: 68px;
+  padding: .35rem .65rem;
+  border: 1px solid var(--g-line);
+  border-radius: 2px;
+  background: var(--g-cell-bg);
+  text-align: center;
+}
+
+.g2048-label {
+  display: block;
+  font-size: .6875rem;
+  letter-spacing: .14em;
+  color: var(--muted);
+}
+
+.g2048-val {
+  display: block;
+  margin-top: .1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.g2048-delta {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--g-accent);
+  pointer-events: none;
+  animation: g2048ScoreUp 600ms ease-out forwards;
+}
+
+@keyframes g2048ScoreUp {
+  to { opacity: 0; transform: translate3d(0, -22px, 0); }
+}
+
+.g2048-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .42rem .85rem;
+  border: 1px solid var(--g-line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: .8125rem;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, opacity .16s ease;
+}
+
+.g2048-btn:hover { border-color: var(--g-accent); color: var(--g-accent); }
+.g2048-btn.is-primary { border-color: var(--g-accent); background: var(--g-accent); color: var(--g-accent-ink); }
+.g2048-btn.is-primary:hover { opacity: .9; color: var(--g-accent-ink); }
+
+.g2048-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: var(--g-gap);
+  border: 1.5px solid var(--g-line-strong);
+  border-radius: 2px;
+  background: var(--g-board-bg);
+  box-shadow: inset 0 0 0 2px var(--g-board-bg), inset 0 0 0 3px var(--g-line);
+  touch-action: none;
+  contain: layout paint;
+}
+
+.g2048-inner { position: relative; width: 100%; height: 100%; }
+
+.g2048-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: var(--g-gap);
+  width: 100%;
+  height: 100%;
+}
+
+.g2048-cell { border-radius: 2px; background: var(--g-cell-bg); }
+.g2048-tiles { position: absolute; inset: 0; pointer-events: none; }
+
+.g2048-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 3 * var(--g-gap)) / 4);
+  height: calc((100% - 3 * var(--g-gap)) / 4);
+  transform: translate3d(calc(var(--c) * (100% + var(--g-gap))), calc(var(--r) * (100% + var(--g-gap))), 0);
+  transition: transform 100ms ease-in-out;
+  will-change: transform;
+  z-index: 2;
+}
+.g2048-tile.is-ghost { z-index: 1; }
+.g2048-tile.is-merged { z-index: 3; }
+
+.g2048-tile-inner {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--g-line);
+  border-radius: 2px;
+  background: #fbf8f1;
+  color: #3a2b22;
+  font-size: clamp(1.25rem, 5vw, 1.65rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.g2048-tile-inner[data-v="4"] { background: #f3ead8; }
+.g2048-tile-inner[data-v="8"] { background: #e6d1b1; color: #2f2018; }
+.g2048-tile-inner[data-v="16"] { background: #d9b38c; color: #261710; }
+.g2048-tile-inner[data-v="32"] { background: #c88a6b; color: #fffaf4; border-color: transparent; }
+.g2048-tile-inner[data-v="64"] { background: #b56252; color: #fffaf4; border-color: transparent; }
+
+.g2048-tile-inner:is([data-v="128"], [data-v="256"], [data-v="512"]) {
+  background: #963b47;
+  color: #fdf6ee;
+  border-color: transparent;
+  font-size: clamp(1.1rem, 4.4vw, 1.45rem);
+}
+
+.g2048-tile-inner:is([data-v="1024"], [data-v="2048"], [data-v="4096"], [data-v="8192"]) {
+  background: #7a2634;
+  color: #fff8f0;
+  border-color: transparent;
+  font-size: clamp(.98rem, 3.9vw, 1.25rem);
+  box-shadow: 0 0 0 1px rgb(122 38 52 / 35%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .g2048-tile-inner[data-v="2"] { background: #27221e; color: #e8dfd2; }
+  .g2048-tile-inner[data-v="4"] { background: #332b24; color: #efe7db; }
+  .g2048-tile-inner[data-v="8"] { background: #4a3b2e; color: #f7efe4; }
+  .g2048-tile-inner[data-v="16"] { background: #664936; color: #efe7db; }
+}
+
+.g2048-tile.is-new .g2048-tile-inner { animation: g2048Appear 200ms ease 100ms backwards; }
+.g2048-tile.is-merged .g2048-tile-inner { animation: g2048Pop 200ms ease 100ms backwards; }
+
+@keyframes g2048Appear {
+  0% { opacity: 0; transform: scale(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes g2048Pop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.g2048-banner {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .55rem .75rem;
+  border: 1px solid var(--g-accent);
+  border-radius: 2px;
+  background: var(--bg, #f7f2e7);
+  color: var(--g-accent);
+  font-size: .875rem;
+  letter-spacing: .08em;
+}
+
+.g2048-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  background: color-mix(in srgb, var(--bg, #f7f2e7) 88%, transparent 12%);
+  backdrop-filter: blur(2px);
+}
+
+.g2048-over-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--g-accent);
+}
+
+.g2048-over-sub { margin: 0 0 .35rem; font-size: .875rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .g2048-tile { transition: none; }
+  .g2048-tile.is-new .g2048-tile-inner,
+  .g2048-tile.is-merged .g2048-tile-inner,
+  .g2048-delta { animation: none; }
+}
+</style>
+
+<script>
+(() => {
+  const SIZE = 4;
+  const BEST_KEY = "chlzhong_2048_best";
+  const stageEl = document.getElementById("gStage");
+  const tilesEl = document.getElementById("gTiles");
+  const scoreBoxEl = document.getElementById("gScoreBox");
+  const scoreEl = document.getElementById("gScore");
+  const bestEl = document.getElementById("gBest");
+  const newBtn = document.getElementById("gNew");
+  const retryBtn = document.getElementById("gRetry");
+  const keepBtn = document.getElementById("gKeep");
+  const winBanner = document.getElementById("gWin");
+  const overOverlay = document.getElementById("gOver");
+  const finalScoreEl = document.getElementById("gFinalScore");
+
+  const tileDomMap = new Map();
+  let ghosts = [];
+  let ghostTimer = null;
+  let nextId = 1;
+  let grid = [];
+  let score = 0;
+  let best = Number(localStorage.getItem(BEST_KEY) || 0);
+  let won = false;
+  let over = false;
+
+  bestEl.textContent = best;
+
+  function emptyGrid() {
+    return Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  }
+
+  function flushGhosts() {
+    if (ghostTimer) {
+      clearTimeout(ghostTimer);
+      ghostTimer = null;
+    }
+    for (let i = 0; i < ghosts.length; i++) ghosts[i].remove();
+    ghosts = [];
+  }
+
+  function createTileEl(tile, cls) {
+    const el = document.createElement("div");
+    el.className = "g2048-tile" + (cls ? " " + cls : "");
+    el.style.setProperty("--r", tile.r);
+    el.style.setProperty("--c", tile.c);
+
+    const inner = document.createElement("div");
+    inner.className = "g2048-tile-inner";
+    inner.dataset.v = String(tile.v);
+    inner.textContent = tile.v;
+
+    el.appendChild(inner);
+    return el;
+  }
+
+  function addRandomTile() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!grid[r][c]) empty.push([r, c]);
+      }
+    }
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    grid[r][c] = { id: nextId++, v: Math.random() < 0.9 ? 2 : 4, r, c, isNew: true, mergedFrom: null };
+  }
+
+  function canMove() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (!t) return true;
+        if (c + 1 < SIZE && grid[r][c + 1]?.v === t.v) return true;
+        if (r + 1 < SIZE && grid[r + 1][c]?.v === t.v) return true;
+      }
+    }
+    return false;
+  }
+
+  function updateScore(gained) {
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+    if (gained > 0) {
+      const pop = document.createElement("span");
+      pop.className = "g2048-delta";
+      pop.textContent = `+${gained}`;
+      scoreBoxEl.appendChild(pop);
+      pop.addEventListener("animationend", () => pop.remove(), { once: true });
+    }
+  }
+
+  function render(instant) {
+    flushGhosts();
+
+    if (instant) {
+      tileDomMap.forEach((el) => el.remove());
+      tileDomMap.clear();
+      const frag = document.createDocumentFragment();
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const tile = grid[r][c];
+          if (!tile) continue;
+          const el = createTileEl(tile, tile.isNew ? "is-new" : "");
+          tileDomMap.set(tile.id, el);
+          frag.appendChild(el);
+          tile.isNew = false;
+          tile.mergedFrom = null;
+        }
+      }
+      tilesEl.appendChild(frag);
+      return;
+    }
+
+    const liveIds = new Set();
+    const frag = document.createDocumentFragment();
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const tile = grid[r][c];
+        if (!tile) continue;
+        liveIds.add(tile.id);
+
+        if (tile.mergedFrom) {
+          for (let i = 0; i < tile.mergedFrom.length; i++) {
+            const srcEl = tileDomMap.get(tile.mergedFrom[i].id);
+            if (srcEl) {
+              tileDomMap.delete(tile.mergedFrom[i].id);
+              srcEl.classList.remove("is-new", "is-merged");
+              srcEl.classList.add("is-ghost");
+              srcEl.style.setProperty("--r", tile.r);
+              srcEl.style.setProperty("--c", tile.c);
+              ghosts.push(srcEl);
+            }
+          }
+          const mergedEl = createTileEl(tile, "is-merged");
+          tileDomMap.set(tile.id, mergedEl);
+          frag.appendChild(mergedEl);
+          tile.mergedFrom = null;
+        } else {
+          const existing = tileDomMap.get(tile.id);
+          if (existing) {
+            existing.classList.remove("is-new", "is-merged");
+            existing.style.setProperty("--r", tile.r);
+            existing.style.setProperty("--c", tile.c);
+          } else {
+            const spawnedEl = createTileEl(tile, tile.isNew ? "is-new" : "");
+            tileDomMap.set(tile.id, spawnedEl);
+            frag.appendChild(spawnedEl);
+            tile.isNew = false;
+          }
+        }
+      }
+    }
+
+    if (frag.childNodes.length) tilesEl.appendChild(frag);
+
+    tileDomMap.forEach((el, id) => {
+      if (!liveIds.has(id)) {
+        el.remove();
+        tileDomMap.delete(id);
+      }
+    });
+
+    if (ghosts.length) ghostTimer = setTimeout(flushGhosts, 110);
+  }
+
+  const VECTORS = {
+    up: { dr: -1, dc: 0 },
+    down: { dr: 1, dc: 0 },
+    left: { dr: 0, dc: -1 },
+    right: { dr: 0, dc: 1 }
+  };
+
+  function move(dir) {
+    if (over) return;
+    const vec = VECTORS[dir];
+    if (!vec) return;
+
+    flushGhosts();
+
+    const rows = dir === "down" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+    const cols = dir === "right" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (t) {
+          t.merged = false;
+          t.mergedFrom = null;
+          t.isNew = false;
+        }
+      }
+    }
+
+    let moved = false;
+    let gained = 0;
+
+    for (let ri = 0; ri < SIZE; ri++) {
+      const r = rows[ri];
+      for (let ci = 0; ci < SIZE; ci++) {
+        const c = cols[ci];
+        const tile = grid[r][c];
+        if (!tile) continue;
+
+        let curR = r;
+        let curC = c;
+        let nxtR = curR + vec.dr;
+        let nxtC = curC + vec.dc;
+
+        while (nxtR >= 0 && nxtR < SIZE && nxtC >= 0 && nxtC < SIZE && !grid[nxtR][nxtC]) {
+          curR = nxtR;
+          curC = nxtC;
+          nxtR += vec.dr;
+          nxtC += vec.dc;
+        }
+
+        const target = nxtR >= 0 && nxtR < SIZE && nxtC >= 0 && nxtC < SIZE ? grid[nxtR][nxtC] : null;
+
+        if (target && target.v === tile.v && !target.merged) {
+          const val = tile.v * 2;
+          grid[r][c] = null;
+          grid[nxtR][nxtC] = { id: nextId++, v: val, r: nxtR, c: nxtC, merged: true, mergedFrom: [target, tile], isNew: false };
+          gained += val;
+          if (val === 2048 && !won) {
+            won = true;
+            winBanner.hidden = false;
+          }
+          moved = true;
+        } else if (curR !== r || curC !== c) {
+          grid[r][c] = null;
+          tile.r = curR;
+          tile.c = curC;
+          grid[curR][curC] = tile;
+          moved = true;
+        }
+      }
+    }
+
+    if (!moved) return;
+
+    score += gained;
+    addRandomTile();
+
+    if (!canMove()) {
+      over = true;
+      finalScoreEl.textContent = `最終得分 ${score}`;
+      overOverlay.hidden = false;
+    }
+
+    render(false);
+    updateScore(gained);
+  }
+
+  function init() {
+    grid = emptyGrid();
+    score = 0;
+    won = false;
+    over = false;
+    winBanner.hidden = true;
+    overOverlay.hidden = true;
+    addRandomTile();
+    addRandomTile();
+    render(true);
+    updateScore(0);
+  }
+
+  newBtn.addEventListener("click", init);
+  retryBtn.addEventListener("click", init);
+  keepBtn.addEventListener("click", () => { winBanner.hidden = true; });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    const map = {
+      ArrowUp: "up", w: "up", W: "up",
+      ArrowDown: "down", s: "down", S: "down",
+      ArrowLeft: "left", a: "left", A: "left",
+      ArrowRight: "right", d: "right", D: "right"
+    };
+    const dir = map[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    move(dir);
+  });
+
+  let sx = 0, sy = 0, tracking = false;
+  stageEl.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1 || e.target.closest("button")) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+
+  stageEl.addEventListener("touchmove", (e) => {
+    if (tracking) e.preventDefault();
+  }, { passive: false });
+
+  stageEl.addEventListener("touchend", (e) => {
+    if (!tracking) return;
+    tracking = false;
+    if (!e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+  }, { passive: true });
+
+  stageEl.addEventListener("touchcancel", () => { tracking = false; }, { passive: true });
+
+  init();
+})();
+</script>
+{{- end -}}

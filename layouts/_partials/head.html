@@ -1,0 +1,76 @@
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  <meta name="theme-color" content="#f8f1e3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#252422" media="(prefers-color-scheme: dark)">
+  {{- $author := .Params.author | default site.Params.author | default site.Title -}}
+  {{- $description := site.Params.description | default site.Title -}}
+  {{- if .Params.password -}}
+    {{- $description = "这一篇需要密码才能阅读。" -}}
+  {{- else if .Description -}}
+    {{- $description = .Description -}}
+  {{- else if .IsPage -}}
+    {{- with .Summary -}}
+      {{- $description = . | plainify | htmlUnescape | strings.TrimSpace | truncate 160 -}}
+    {{- end -}}
+  {{- end -}}
+  <meta name="description" content="{{ $description }}">
+  <meta name="author" content="{{ $author }}">
+
+
+  {{- $preloadFonts := slice "fonts/TuffySong-R.woff2" "fonts/TuffyKai.woff2" "fonts/TuffyLatin-R.woff2" "fonts/TuffyLatin-Num-R.woff2" -}}
+  {{- if .IsHome -}}
+    {{- $preloadFonts = $preloadFonts | append "fonts/TuffyTitle.woff2" -}}
+  {{- end -}}
+  {{- range $preloadFonts }}
+  <link rel="preload" href="{{ . | relURL }}" as="font" type="font/woff2" crossorigin>
+  {{- end }}
+
+  {{- $needMath := or .Params.math site.Params.math -}}
+  {{- if or .Params.mermaid (and $needMath (not site.Params.localKatex)) }}
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  {{- end }}
+
+  {{- $assets := slice "css/tokens.css" "css/fonts.css" "css/site.css" "css/print.css" -}}
+  {{- if eq .Section "movies" -}}
+    {{- $assets = $assets | append "css/movies.css" -}}
+  {{- end -}}
+  {{- with .Params.styles -}}
+    {{- $assets = $assets | append . -}}
+  {{- end -}}
+  {{- $assets = collections.Uniq $assets -}}
+  {{- $styles := slice -}}
+  {{- range $assets -}}
+    {{- with resources.Get . -}}
+      {{- $styles = $styles | append . -}}
+    {{- else -}}
+      {{- warnf "head.html: assets/%s not found" . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $styles -}}
+    {{- $bundleName := printf "css/bundle-%s.css" (collections.Delimit $assets "-" | crypto.MD5) -}}
+    {{- $css := . | resources.Concat $bundleName | minify -}}
+    <style>{{ $css.Content | safeCSS }}</style>
+  {{- end }}
+
+  {{- if $needMath -}}
+    {{- partial "math.html" . -}}
+  {{- end }}
+
+  <link rel="icon" href="{{ "favicon.ico" | relURL }}" sizes="32x32">
+  <link rel="icon" type="image/png" href="{{ "favicons/favicon-96x96.png" | relURL }}" sizes="96x96">
+  <link rel="icon" type="image/svg+xml" href="{{ "favicons/favicon.svg" | relURL }}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ "favicons/apple-touch-icon.png" | relURL }}">
+  <meta name="apple-mobile-web-app-title" content="{{ site.Title }}">
+  <link rel="manifest" href="{{ "favicons/site.webmanifest" | relURL }}">
+  {{ hugo.Generator }}
+
+  {{- if or hugo.IsProduction (eq site.Params.env "production") -}}
+    {{- partial "og.html" . -}}
+    {{- range .AlternativeOutputFormats -}}
+      <link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}">
+    {{- end -}}
+    <link rel="canonical" href="{{ .Permalink }}">
+  {{- end }}
+</head>

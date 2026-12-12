@@ -1,0 +1,85 @@
+{{- if .Params.mermaid -}}
+<script type="module">
+  const blocks = [...document.querySelectorAll("code.language-mermaid")];
+  if (blocks.length) {
+    // 颜色全部由 tokens.css 的变量混合得到，深浅色自动取对应值
+    const themeConfig = () => {
+      const css = getComputedStyle(document.documentElement);
+      const token = (name) => css.getPropertyValue(`--${name}`).trim();
+      const rgb = (hex) => {
+        const h = hex.slice(1);
+        const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+        return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+      };
+      // mix(a, b, 0.2) = 20% 的 a + 80% 的 b
+      const mix = (a, b, t) => {
+        const other = rgb(b);
+        return "#" + rgb(a).map((v, i) => Math.round(v * t + other[i] * (1 - t)).toString(16).padStart(2, "0")).join("");
+      };
+      const [paper, ink, muted, accent, highlight] = ["paper", "ink", "muted", "accent", "highlight"].map(token);
+
+      const node = mix(ink, paper, 0.07);        // 暖灰米色
+      const border = mix(accent, paper, 0.55);   // 淡暗红
+      const decision = mix(highlight, paper, 0.65); // 淡暖黄
+      const group = mix(ink, paper, 0.03);
+      const groupBorder = mix(muted, paper, 0.4);
+      const pie = [accent, muted, highlight, border, groupBorder, node];
+
+      return {
+        theme: "base",
+        themeVariables: {
+          darkMode: window.matchMedia("(prefers-color-scheme: dark)").matches,
+          background: paper,
+          primaryColor: node,
+          primaryTextColor: ink,
+          primaryBorderColor: border,
+          secondaryColor: decision,
+          secondaryTextColor: ink,
+          secondaryBorderColor: border,
+          tertiaryColor: group,
+          tertiaryTextColor: ink,
+          tertiaryBorderColor: groupBorder,
+          textColor: ink,
+          lineColor: muted,
+          signalColor: muted,
+          clusterBkg: group,
+          clusterBorder: groupBorder,
+          edgeLabelBackground: paper,
+          noteBkgColor: decision,
+          noteTextColor: ink,
+          noteBorderColor: border,
+          ...Object.fromEntries(pie.map((color, i) => [`pie${i + 1}`, mix(color, paper, 0.7)])),
+          pieStrokeColor: paper,
+          pieOuterStrokeColor: groupBorder,
+        },
+        // Mermaid 没有单独的判断节点变量，菱形用 CSS 指定
+        themeCSS: `.node polygon { fill: ${decision} !important; }`,
+      };
+    };
+
+    const render = async () => {
+      const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+      for (const el of blocks) {
+        const div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = el.textContent;
+        (el.parentElement?.tagName === "PRE" ? el.parentElement : el).replaceWith(div);
+      }
+      mermaid.initialize({ startOnLoad: false, ...themeConfig() });
+      await mermaid.run();
+    };
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          render();
+        }
+      }, { rootMargin: "200px" });
+      blocks.forEach((el) => io.observe(el.parentElement || el));
+    } else {
+      render();
+    }
+  }
+</script>
+{{- end -}}

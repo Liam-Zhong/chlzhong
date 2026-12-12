@@ -1,0 +1,40 @@
+{{- define "main" -}}
+{{- $digits := dict "0" "〇" "1" "一" "2" "二" "3" "三" "4" "四" "5" "五" "6" "六" "7" "七" "8" "八" "9" "九" -}}
+{{- $groups := .RegularPages.ByDate.Reverse.GroupByDate "2006" "desc" -}}
+{{- $total := len .RegularPages -}}
+
+<article class="book">
+    <header class="book-head">
+        <h1 class="book-title">{{- .Title -}}</h1>
+        <hr class="book-rule">
+    </header>
+
+    <div class="book-body">
+        {{- $n := $total -}}
+        {{- $rendered := 0 -}}
+        {{- range $groups -}}
+        {{- $cn := .Key -}}
+        {{- range $k, $v := $digits -}}{{- $cn = replace $cn $k $v -}}{{- end -}}
+        <section class="wall-year" id="y{{ .Key }}">
+            <header class="wall-year-head">
+                <h2 class="toc-year-title">{{- $cn }} 年</h2>
+                <span class="wall-year-count">{{ printf "%02d" (len .Pages) }} FILMS</span>
+            </header>
+            <ul class="wall" role="list">
+                {{- range .Pages.ByDate.Reverse -}}
+                    {{- $rendered = math.Add $rendered 1 -}}
+                    {{- partial "poster.html" (dict "page" . "index" $n "eager" (le $rendered 8) "first" (eq $rendered 1)) -}}
+                    {{- $n = math.Sub $n 1 -}}
+                {{- end -}}
+            </ul>
+        </section>
+        {{- end -}}
+
+        {{- with .Content -}}
+        <footer class="wall-note">
+            {{ . }}
+        </footer>
+        {{- end -}}
+    </div>
+</article>
+{{- end -}}

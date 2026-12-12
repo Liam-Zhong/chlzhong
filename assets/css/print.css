@@ -1,0 +1,64 @@
+@page {
+  size: A4;
+  margin: 26mm 28mm 30mm;
+  @top-center {
+    content: "承霖";
+    font: 9pt "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+    letter-spacing: .5em;
+    color: #8a7f73;
+  }
+  @bottom-center {
+    content: counter(page, cjk-decimal);
+    font: 9pt "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+    letter-spacing: .15em;
+    color: #8a7f73;
+  }
+}
+
+@page :first { @top-center { content: none; } }
+
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #1f1a16;
+    --muted: #5f564d;
+    --accent: #5a2c3d;
+    --rule: rgb(0 0 0 / 35%);
+    --leading: 1.8;
+  }
+  html { scrollbar-gutter: auto; }
+  :is(.runhead, .book-turn, .site-footer, .colophon, .login-box) { display: none !important; }
+  body:has(.book-end)::before { display: none; }
+  .book { padding-top: 0; font-size: 19pt; }
+  .book-title { font-size: 1.5em; letter-spacing: .14em; }
+  .book-head { break-after: avoid; }
+  .book-body { orphans: 2; widows: 2; }
+  .book-body :is(h1, h2, h3, h4) { break-after: avoid; break-inside: avoid; }
+  .book-body :is(figure, pre, blockquote, table, .highlight) { break-inside: avoid; }
+  .book-body :is(strong, b) {
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+    text-emphasis: filled dot var(--accent);
+    text-emphasis-position: under right;
+  }
+  .book-body :is(mark, .zh-emphasis, .dot) { text-emphasis-color: var(--accent); }
+  .book-body a { padding-bottom: 0; border-bottom: .5pt dotted currentColor; }
+  .book-end { break-before: avoid; }
+  .book-body pre {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: .5pt solid var(--rule);
+    border-radius: 0;
+    color: var(--ink);
+    background: none;
+  }
+  .book-body .highlight > div { overflow: visible; color: var(--ink) !important; background: none !important; }
+  .book-body .highlight :is(pre, code, span) { color: inherit !important; background: none !important; }
+  .book-body table:not(.highlight table) { overflow: visible; }
+  .book-body img { width: auto; max-height: 150mm; }
+  .img-apple { max-height: 150mm; border-radius: 0; box-shadow: none; }
+  .wall-year { content-visibility: visible !important; }
+}

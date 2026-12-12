@@ -1,0 +1,42 @@
+:root {
+  color-scheme: light;
+  --measure: 46.5rem;
+  --sheet-wide: 74rem;
+  --fs-body: 1.25rem;
+  --leading: 1.75;
+  --indent: 2em;
+  --quote-x: 1em;
+  --paper: #f8f1e3;
+  --ink: #231e19;
+  --muted: #6b6054;
+  --accent: #7a3347;
+  --rule: rgb(35 30 25 / 18%);
+  --panel: rgb(35 30 25 / 6%);
+  --highlight: #e8d9ac;
+  --code-bg: #26231f;
+  --font-latin: "Tuffy Latin Num", "Tuffy Latin";
+  --font-song: var(--font-latin), "Tuffy Song", "Songti TC", "Songti SC", "STSong", "PMingLiU", "SimSun", "Noto Serif CJK SC", serif;
+  --font-kai: var(--font-latin), "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+  color-scheme: dark;
+  --paper: #252422;
+  --ink: #e6dfd0;
+  --muted: #a89c8d;
+  --accent: #d9a3b4;
+  --rule: rgb(230 223 208 / 20%);
+  --panel: rgb(255 255 255 / 6%);
+  --highlight: #665735;
+  --code-bg: rgb(0 0 0 / 40%);
+  }
+}
+
+@media (max-width: 48em) {
+  :root {
+    --leading: 1.7;
+    --quote-x: .5em;
+  }
+}

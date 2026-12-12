@@ -1,0 +1,99 @@
+{{- /* Markdown image render hook: WebP conversion and aspect-aware srcset */ -}}
+{{- $u := urls.Parse .Destination -}}
+{{- $src := "" -}}
+{{- $srcset := slice -}}
+{{- $width := 0 -}}
+{{- $height := 0 -}}
+
+{{- /* Aligned with .sheet (46.5rem, padding 1.25rem) and .img-apple (max-width: 43.75rem, max-height: 35rem) */ -}}
+{{- $baseWidth := 700 -}}
+{{- $retinaWidth := 1400 -}}
+{{- $maxDesktopHeightPx := 560.0 -}}
+
+{{- if not $u.IsAbs -}}
+    {{- $path := $u.Path | strings.TrimPrefix "/" | strings.TrimPrefix "./" -}}
+    {{- if and $path (not (strings.HasSuffix $path "/")) -}}
+        {{- with or (.PageInner.Resources.Get $path) (resources.Get $path) -}}
+            {{- $img := . -}}
+            {{- if ne $img.MediaType.MainType "image" -}}
+                {{- warnf "render-image: %s references non-image resource %q" $.Page.Path $.Destination -}}
+            {{- else if eq $img.MediaType.SubType "svg" -}}
+                {{- $src = $img.RelPermalink -}}
+            {{- else if or (le $img.Width 0) (le $img.Height 0) -}}
+                {{- warnf "render-image: %s has unreadable dimensions for %s, using original" $.Page.Path $path -}}
+                {{- $src = $img.RelPermalink -}}
+            {{- else if not (in (slice "jpeg" "png" "webp") $img.MediaType.SubType) -}}
+                {{- $src = $img.RelPermalink -}}
+                {{- $width = $img.Width -}}
+                {{- $height = $img.Height -}}
+            {{- else -}}
+                {{- $targets := slice (cond (gt $img.Width $baseWidth) $baseWidth $img.Width) -}}
+                {{- if gt $img.Width $baseWidth -}}
+                    {{- $targets = $targets | append (cond (gt $img.Width $retinaWidth) $retinaWidth $img.Width) -}}
+                {{- end -}}
+                {{- range $i, $w := $targets -}}
+                    {{- with try ($img.Resize (printf "%dx webp q92" $w)) -}}
+                        {{- with .Err -}}
+                            {{- warnf "render-image: %s failed to resize %s (%dw): %v" $.Page.Path $path $w . -}}
+                        {{- else with .Value -}}
+                            {{- if eq $i 0 -}}
+                                {{- $width = .Width -}}
+                                {{- $height = .Height -}}
+                            {{- end -}}
+                            {{- if or (not $src) (eq $i 1) -}}
+                                {{- $src = .RelPermalink -}}
+                            {{- end -}}
+                            {{- $srcset = $srcset | append (printf "%s %dw" .RelPermalink .Width) -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
+
+                {{- if not $src -}}
+                    {{- $src = $img.RelPermalink -}}
+                    {{- $width = $img.Width -}}
+                    {{- $height = $img.Height -}}
+                {{- end -}}
+            {{- end -}}
+        {{- end -}}
+    {{- else if strings.HasSuffix $path "/" -}}
+        {{- warnf "render-image: %s references directory path %q" $.Page.Path $.Destination -}}
+    {{- end -}}
+{{- end -}}
+
+{{- if not $src -}}
+    {{- $src = .Destination | safeURL -}}
+{{- end -}}
+{{- $desktopSize := "43.75rem" -}}
+{{- if and (gt $width 0) (gt $height $width) -}}
+    {{- $renderedW := div (mul $maxDesktopHeightPx (float $width)) (float $height) -}}
+    {{- if lt $renderedW 700.0 -}}
+        {{- $desktopSize = printf "%.2frem" (div $renderedW 16.0) -}}
+    {{- end -}}
+{{- end -}}
+
+{{- /* 独立成段的图片输出 <figure>；行内图片只输出 <img>，避免 <p> 里嵌套块级元素 */ -}}
+{{- /* [![图](a.png)](链接) 的 .IsBlock 也是 true，但它仍在 <p><a> 里，需按行内处理 */ -}}
+{{- $linked := strings.Contains .PageInner.RawContent (printf "[![%s](%s" .PlainText .Destination) -}}
+{{- $block := and .IsBlock (not $linked) -}}
+{{- if $block -}}
+<figure{{ with .Attributes.class }} class="{{ . }}"{{ end }}>
+{{- end -}}
+<img
+    src="{{ $src }}"
+    {{- if gt (len $srcset) 1 }}
+    srcset="{{ collections.Delimit $srcset ", " }}"
+    sizes="(max-width: 46.5rem) calc(100vw - 2.5rem), {{ $desktopSize }}"
+    {{- end }}
+    alt="{{ .Text }}"
+    {{- with .Title }} title="{{ . }}"{{ end }}
+    class="img-apple"
+    {{- if and (gt $width 0) (gt $height 0) }} width="{{ $width }}" height="{{ $height }}"{{ end }}
+    {{- if eq .Ordinal 0 }} fetchpriority="high"{{ else }} loading="lazy"{{ end }}
+    decoding="async"
+/>
+{{- if $block -}}
+    {{- with .Text -}}
+    <figcaption>{{ . }}</figcaption>
+    {{- end -}}
+</figure>
+{{- end -}}
