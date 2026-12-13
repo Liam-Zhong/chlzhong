@@ -1,0 +1,26 @@
+{{- define "main" -}}
+<article class="book">
+  <header class="book-head">
+    <h1 class="book-title">{{ .Title }}</h1>
+    <hr class="book-rule">
+  </header>
+
+  {{- with .Content }}
+  <div class="book-body">{{ . }}</div>
+  {{- end }}
+
+  <ol class="toc">
+    {{- range .Pages }}
+    <li>
+      <a class="toc-row" href="{{ .RelPermalink }}">
+        <span class="toc-title">{{ .Title }}</span>
+        {{- if not .Date.IsZero }}
+        <span class="toc-leader" aria-hidden="true"></span>
+        <time class="toc-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>
+        {{- end }}
+      </a>
+    </li>
+    {{- end }}
+  </ol>
+</article>
+{{- end -}}

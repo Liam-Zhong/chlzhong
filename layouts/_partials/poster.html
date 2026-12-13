@@ -1,0 +1,111 @@
+{{- $p := .page -}}
+{{- $no := printf "NO. %02d" .index -}}
+{{- $year := $p.Params.year -}}
+
+{{- $imdb := $p.Params.imdb -}}
+{{- $href := "" -}}
+{{- if $imdb -}}
+  {{- if strings.FindRE `^tt\d{7,10}$` $imdb -}}
+    {{- $href = printf "https://www.imdb.com/title/%s/" $imdb -}}
+  {{- else -}}
+    {{- warnf "poster: invalid IMDb ID %q for %q" $imdb $p.Title -}}
+    {{- $imdb = "" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $src := $p.Resources.GetMatch "poster.*" -}}
+{{- $hotlink := "" -}}
+
+{{- with $p.Params.poster -}}
+  {{- if not $src -}}
+    {{- if strings.HasPrefix . "http" -}}
+      {{- $src = partial "remote-image.html" . -}}
+      {{- if not $src }}{{ $hotlink = . }}{{ end -}}
+    {{- else -}}
+      {{- $src = resources.Get (strings.TrimPrefix "/" .) -}}
+      {{- if not $src -}}
+        {{- warnf "poster: local file %q not found for %q" . $p.Title -}}
+        {{- $hotlink = . | relURL -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and (not $src) (not $hotlink) $imdb -}}
+  {{- with try (resources.GetRemote (printf "https://www.omdbapi.com/?i=%s&apikey=%s" $imdb site.Params.omdbApiKey) (dict "timeout" "10s")) -}}
+    {{- with .Err -}}
+      {{- warnf "poster: OMDb request failed for %q (%s): %v" $p.Title $imdb . -}}
+    {{- else -}}
+      {{- $data := .Value | transform.Unmarshal -}}
+      {{- if ne $data.Response "True" -}}
+        {{- warnf "poster: OMDb error for %q (%s): %s" $p.Title $imdb $data.Error -}}
+      {{- else if and (ne $data.Poster "N/A") (strings.HasPrefix $data.Poster "http") -}}
+        {{- $hd := replace $data.Poster "SX300" "SX1000" -}}
+        {{- $src = partial "remote-image.html" $hd -}}
+        {{- if not $src }}{{ $hotlink = $hd }}{{ end -}}
+      {{- else -}}
+        {{- warnf "poster: no OMDb poster available for %q" $p.Title -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $largest := false -}}
+{{- $srcset := slice -}}
+{{- if $src -}}
+  {{- $widths := slice -}}
+  {{- range slice 480 720 960 1200 -}}
+    {{- if le . $src.Width }}{{ $widths = $widths | append . }}{{ end -}}
+  {{- end -}}
+  {{- range $widths | default (slice $src.Width) -}}
+    {{- $r := $src.Resize (printf "%dx webp q90" .) -}}
+    {{- $srcset = $srcset | append (printf "%s %dw" $r.RelPermalink $r.Width) -}}
+    {{- $largest = $r -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $loading := cond .eager "eager" "lazy" -}}
+<li>
+  {{- if $href }}
+  <a class="poster-card" href="{{ $href }}" target="_blank" rel="noopener" aria-label="{{ $p.Title }}{{ with $year }}（{{ . }}）{{ end }}，在 IMDb 查看">
+  {{- else }}
+  <div class="poster-card">
+  {{- end }}
+    <div class="poster-stage">
+      <div class="poster-frame">
+        {{- if $largest }}
+        <img class="poster-img" src="{{ $largest.RelPermalink }}"
+          {{- if gt (len $srcset) 1 }} srcset="{{ delimit $srcset ", " }}" sizes="(min-width: 64em) 22vw, (min-width: 48em) 30vw, 84vw"{{ end }}
+          width="{{ $largest.Width }}" height="{{ $largest.Height }}" alt="" loading="{{ $loading }}" decoding="async"{{ if .first }} fetchpriority="high"{{ end }}>
+        {{- else if $hotlink }}
+        <img class="poster-img" src="{{ $hotlink }}" alt="" loading="{{ $loading }}" decoding="async"{{ if .first }} fetchpriority="high"{{ end }}>
+        {{- else }}
+        <span class="poster-fallback" aria-hidden="true">{{ $p.Title }}</span>
+        {{- end }}
+      </div>
+      <div class="poster-rail" aria-hidden="true">
+        <span class="poster-rail-no">{{ $no }}</span>
+        {{- with $year }}<span class="poster-rail-year">{{ . }}</span>{{ end }}
+      </div>
+    </div>
+
+    <div class="poster-caption">
+      <div class="poster-meta-bar" aria-hidden="true">
+        <span>{{ $no }}</span>
+        {{- with $year }}<span>{{ . }}</span>{{ end }}
+      </div>
+      <h3 class="poster-title">{{ $p.Title }}</h3>
+      <div class="poster-sub">
+        {{- with $year }}<span class="poster-sub-year">{{ . }}</span>{{ end }}
+        {{- with $p.Params.director }}<span class="poster-director">{{ . }}</span>{{ end }}
+      </div>
+      {{- with $p.Params.note }}
+      <p class="poster-note">{{ . }}</p>
+      {{- end }}
+    </div>
+  {{- if $href }}
+  </a>
+  {{- else }}
+  </div>
+  {{- end }}
+</li>

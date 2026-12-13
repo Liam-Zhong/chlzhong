@@ -1,0 +1,43 @@
+{{- define "main" -}}
+{{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections -}}
+<div class="home">
+  <header class="home-hero">
+    <h1 class="home-name">{{ site.Params.name }}</h1>
+    <hr class="home-rule">
+    <p class="home-bio"><a href="{{ .Params.bioUrl | default site.Params.bioUrl }}">{{ .Params.bio | default site.Params.bio }}</a></p>
+
+    {{- .Content }}
+
+    <nav aria-label="主导航">
+      <ol class="home-nav">
+        {{- range site.Menus.main }}
+        <li><a href="{{ .URL }}">{{ .Name }}</a></li>
+        {{- end }}
+      </ol>
+    </nav>
+  </header>
+
+  <section class="home-posts" aria-label="近期文章">
+    <hr class="home-rule">
+
+    {{- range first 6 $posts }}
+    <article class="home-post">
+      <h2 class="home-post-title">
+        {{- if gt .Weight 0 }}<span class="home-pin">置顶</span>{{ end -}}
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+      </h2>
+      <time class="home-post-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006 年 1 月 2 日" }}</time>
+      {{- if .Params.password }}
+      <p class="home-post-summary is-locked">这一篇需要密码才能阅读。</p>
+      {{- else }}
+      <p class="home-post-summary">
+        {{- with .Description }}{{ . }}{{ else }}{{ .Summary | plainify | htmlUnescape | strings.TrimSpace | truncate 120 }}{{ end -}}
+      </p>
+      {{- end }}
+    </article>
+    {{- end }}
+
+    <p class="home-more">余見<a href="{{ "archives/" | relURL }}">目次</a></p>
+  </section>
+</div>
+{{- end -}}

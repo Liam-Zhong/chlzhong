@@ -1,0 +1,73 @@
+@page {
+  size: A4;
+  margin: 26mm 28mm 30mm;
+
+  @top-center {
+    content: "承霖";
+    color: #8a7f73;
+    font: 9pt "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+    letter-spacing: .5em;
+  }
+  @bottom-center {
+    content: counter(page, cjk-decimal);
+    color: #8a7f73;
+    font: 9pt "Tuffy Kai", "Kaiti TC", "STKaiti", "BiauKai", "KaiTi", serif;
+    letter-spacing: .15em;
+  }
+}
+
+@page :first { @top-center { content: none; } }
+
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #fff;
+    --ink: #1f1a16;
+    --muted: #5f564d;
+    --accent: #5a2c3d;
+    --rule: rgb(0 0 0 / 35%);
+    --leading: 1.8;
+  }
+
+  html { scrollbar-gutter: auto; }
+  :is(.runhead, .book-turn, .colophon, .login-box) { display: none; }
+  body:has(.book-end)::before { display: none; }
+
+  .book { padding-top: 0; font-size: 19pt; }
+  .book-title { font-size: 1.5em; letter-spacing: .14em; }
+  .book-head { break-after: avoid; }
+  .book-end { break-before: avoid; }
+  .img-apple { border-radius: 0; }
+  .wall-year { content-visibility: visible !important; }
+
+  .book-body {
+    font-size: var(--fs-body);
+    orphans: 2;
+    widows: 2;
+
+    & :is(h1, h2, h3, h4) { break-after: avoid; break-inside: avoid; }
+    & :is(figure, pre, blockquote, table, .highlight) { break-inside: avoid; }
+    & :is(strong, b) {
+      padding-inline: 0;
+      border-radius: 0;
+      background: none;
+      text-emphasis: filled dot var(--accent);
+      text-emphasis-position: under right;
+    }
+    & :is(mark, .zh-emphasis, .dot) { text-emphasis-color: var(--accent); }
+    & a { padding-bottom: 0; border-bottom: .5pt dotted currentColor; }
+    & img { width: auto; max-height: 150mm; }
+    & pre {
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      border: .5pt solid var(--rule);
+      border-radius: 0;
+      color: var(--ink);
+      background: none;
+    }
+    & .highlight > div { overflow: visible; color: var(--ink) !important; background: none !important; }
+    & .highlight :is(pre, code, span) { color: inherit !important; background: none !important; }
+    & table:not(.highlight table) { overflow: visible; }
+  }
+}

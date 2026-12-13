@@ -1,0 +1,513 @@
+<love-chat>
+<template shadowrootmode="open">
+<style>
+:host{
+  all:initial;display:block;margin:2.4rem 0 1.4rem;
+  --bg:#fff;--bar:#f6f6f7;--line:rgba(60,60,67,.29);
+  --in:#e9e9eb;--fg:#000;--out:#0b93f6;--mute:#8e8e93;--link:#007aff;--home:#000;--hint:#9a8f80;
+}
+@media (prefers-color-scheme:dark){
+  :host{--bg:#000;--bar:#161618;--line:rgba(84,84,88,.65);--in:#262628;--fg:#fff;--link:#4da3ff;--home:#fff;--hint:#8c8579}
+  .phone{box-shadow:0 0 0 1px rgba(255,255,255,.1),0 18px 40px -12px rgba(0,0,0,.6)!important}
+}
+*,*::before,*::after{box-sizing:border-box}
+
+/* ── 手机屏 ── */
+.phone{
+  position:relative;max-width:390px;margin:0 auto;overflow:hidden;
+  background:var(--bg);color:var(--fg);border-radius:26px;text-align:left;
+  font:17px/1.294 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  box-shadow:0 0 0 1px rgba(0,0,0,.07),0 2px 6px rgba(70,50,30,.06),0 18px 40px -12px rgba(70,50,30,.24);
+}
+.bar{display:flex;align-items:flex-start;justify-content:space-between;padding:10px 14px 8px;background:var(--bar);border-bottom:.5px solid var(--line)}
+.bar .back,.bar .video{flex:1;display:flex;align-items:center;height:40px}
+.bar .video{justify-content:flex-end}
+.contact{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px}
+.avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:23px;line-height:1;background:linear-gradient(#c3c6d0,#9a9eab)}
+.name{display:flex;align-items:center;gap:2px;font-size:11px;line-height:1;color:var(--fg)}
+.bar svg,.compose svg{display:block;flex:none}
+.back{gap:5px}
+.cnt{font-size:17px;line-height:1;font-weight:400;color:#007aff}
+
+/* ── 聊天区 ── */
+.thread{padding:12px 16px 14px;background:var(--bg)}
+.stamp{margin:2px 0 6px;text-align:center;font-size:11.5px;line-height:1.3;color:var(--mute)}
+.stamp b{font-weight:600}
+.grp{position:relative;display:flex;flex-direction:column;gap:2px;margin-top:9px}
+.grp.in{align-items:flex-start}.grp.out{align-items:flex-end}
+.b{
+  position:relative;margin:0;padding:7px 13px 8px;max-width:76%;width:fit-content;
+  border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap;
+  transition:opacity .18s ease,transform .38s cubic-bezier(.2,1.35,.4,1);
+}
+.in .b{background:var(--in);color:var(--fg);--c:var(--in);transform-origin:0 100%}
+.out .b{background:var(--out);color:#fff;--c:var(--out);transform-origin:100% 100%}
+
+/* 气泡尾巴：每组最后一个气泡带尾巴 */
+.b:last-of-type::before,.b:last-of-type::after{content:"";position:absolute;bottom:0;height:18px}
+.out .b:last-of-type::before{right:-6px;width:20px;background:var(--c);border-bottom-left-radius:14px 12px}
+.out .b:last-of-type::after{right:-26px;width:26px;background:var(--bg);border-bottom-left-radius:10px}
+.in .b:last-of-type::before{left:-6px;width:20px;background:var(--c);border-bottom-right-radius:14px 12px}
+.in .b:last-of-type::after{left:-26px;width:26px;background:var(--bg);border-bottom-right-radius:10px}
+
+/* 只有 1～3 个 emoji 的消息：大号、无气泡 */
+.b.jumbo{padding:0 2px;background:none;font-size:50px;line-height:1.12}
+.b.jumbo::before,.b.jumbo::after{display:none!important}
+
+.tap{position:absolute;top:-12px;right:-9px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--out);box-shadow:0 0 0 2px var(--bg);transform:scale(0);transition:transform .55s cubic-bezier(.2,1.9,.4,1)}
+.tap svg{width:13px;height:13px;fill:#fff}
+:host(.done) .tap{transform:scale(1)}
+:host(.done) .tap svg{animation:thump 1.6s ease-in-out infinite}
+@keyframes thump{0%,60%,100%{transform:scale(1)}12%{transform:scale(1.22)}26%{transform:scale(.96)}38%{transform:scale(1.14)}}
+.status{margin:3px 4px 0;font-size:11px;line-height:1.2;color:var(--mute)}
+.status b{font-weight:600}
+
+/* 「对方正在输入」 */
+.typing{
+  position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;gap:5px;
+  width:58px;height:37px;border-radius:19px;background:var(--in);
+  opacity:0;transform:scale(.4);transform-origin:0 100%;pointer-events:none;
+  transition:opacity .2s ease,transform .3s cubic-bezier(.2,1.3,.4,1);
+}
+.typing.on{opacity:1;transform:none}
+.typing::before,.typing::after{content:"";position:absolute;border-radius:50%;background:var(--in)}
+.typing::before{width:13px;height:13px;left:-3px;bottom:-3px}
+.typing::after{width:7px;height:7px;left:-8px;bottom:-7px}
+.typing i{width:9px;height:9px;border-radius:50%;background:#9d9da3;animation:dot 1.3s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,55%,100%{transform:scale(.72);opacity:.45}28%{transform:scale(1);opacity:1}}
+
+/* 入场：有 JS 时先隐藏，再逐条弹出（占位不变，页面不会跳动） */
+:host(.pre) .b:not(.show){opacity:0;transform:scale(.6)}
+:host(.pre) .status:not(.show){opacity:0}
+.status{transition:opacity .3s}
+
+/* 可点击的最后一句 */
+.act{cursor:pointer;margin-top:12px;-webkit-tap-highlight-color:transparent}
+.act:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+
+/* 输入栏 */
+.compose{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;background:var(--bg)}
+.plus{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--in)}
+.field{flex:1;display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 10px 0 14px;border:1px solid var(--line);border-radius:18px;color:var(--mute);font-size:17px}
+.home{width:134px;height:5px;margin:8px auto 8px;border-radius:3px;background:var(--home)}
+
+.hint{margin:.9rem 0 0;text-align:center;font:13px/1.4 "Tuffy Song","Songti TC","Noto Serif CJK SC",serif;letter-spacing:.24em;color:var(--hint);opacity:0;transition:opacity 1.2s ease}
+:host(.done) .hint{opacity:1}
+
+/* ══ 心跳舞台（<dialog> 顶层显示，Esc 可关，背景自动 inert） ══ */
+.stage{
+  position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;
+  color:#f6dde2;text-align:center;touch-action:manipulation;overscroll-behavior:contain;
+  font-family:"Tuffy Kai","Kaiti TC","STKaiti","KaiTi","Noto Serif CJK SC",serif;
+  background:radial-gradient(ellipse 75% 62% at 50% 50%,#2a0b16 0%,#15060c 52%,#080304 100%);
+  opacity:0;transition:opacity .9s ease;
+}
+.stage:not([open]){display:none}
+.stage::backdrop{background:#080304}
+.stage.open{opacity:1}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 2s ease}
+.stage.final canvas{opacity:1}
+
+/* 打字开场与两段式淡出过渡 */
+.intro{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 8vw;opacity:1;transform:translateY(0);
+  transition:opacity .9s ease,transform .9s ease;
+}
+.stage.fading .intro,
+.stage.final .intro{opacity:0;transform:translateY(-8px);pointer-events:none}
+
+.ln{
+  margin:0;min-height:2.1em;line-height:2.1;
+  opacity:0;transform:translateY(6px);
+  transition:opacity .45s ease,transform .45s ease;
+}
+.ln.vis{opacity:1;transform:translateY(0)}
+.ln.log,.ln.story,.ln.poem{font-size:clamp(18px,4vw,26px);letter-spacing:.08em;color:#ff9fba;text-shadow:0 0 12px rgba(255,77,136,.55),0 0 28px rgba(255,45,117,.3)}
+.ln.gap::before{content:none}
+.cur::after{content:"";display:inline-block;width:.09em;height:1em;margin-left:.16em;vertical-align:-.12em;background:currentColor;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.copy{position:absolute;left:0;right:0;top:clamp(52px,10.5vh,108px);opacity:0;transform:translateY(8px);transition:opacity 1.8s ease .2s,transform 1.8s ease .2s}
+.stage.final .copy{opacity:1;transform:translateY(0)}
+.who{display:flex;align-items:center;justify-content:center;gap:.5em;margin:0;font-size:clamp(30px,6vw,44px);line-height:1.3;letter-spacing:.06em;color:#ffdfe5;text-shadow:0 0 22px rgba(255,64,106,.5)}
+.who svg{width:.62em;height:.62em;fill:#ff3d68;filter:drop-shadow(0 0 6px rgba(255,61,104,.8))}
+.since{margin:.7rem 0 0;font-size:clamp(14px,2.8vw,16px);letter-spacing:.34em;text-indent:.34em;color:#c58e9b}
+.clock{margin:.3rem 0 0;font-size:clamp(17px,3.4vw,23px);letter-spacing:.06em;color:#e3bcc5;font-variant-numeric:tabular-nums}
+.clock b{font-weight:400;color:#fff4f6;text-shadow:0 0 14px rgba(255,70,110,.65)}
+
+.exit,.skip{position:absolute;left:50%;bottom:max(3.5vh,20px);transform:translateX(-50%);margin:0;padding:.6em 1em;background:none;border:0;font:inherit;font-size:14px;letter-spacing:.22em;text-indent:.22em;white-space:nowrap}
+.exit{color:#a07682;text-decoration:underline;text-underline-offset:5px;cursor:pointer;opacity:0;transition:opacity 1.4s ease .8s}
+.exit:focus-visible{outline:2px solid #ff6d8c;outline-offset:2px;border-radius:4px}
+.stage.final .exit{opacity:1}
+.skip{color:#7d4f5b;opacity:0;animation:skipin 1s ease 2s forwards;pointer-events:none}
+.stage.fading .skip,
+.stage.final .skip{display:none}
+@keyframes skipin{to{opacity:1}}
+
+@media (prefers-reduced-motion:reduce){
+  .typing i,.tap svg,.cur::after{animation:none!important}
+  .b,.typing{transition-duration:.01s;transition-delay:0s}
+  .stage,.intro,.ln,.stage canvas,.copy,.exit{transition-duration:.45s;transition-delay:0s}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+</svg>
+
+<div class="phone">
+  <div class="bar" aria-hidden="true">
+    <span class="back"><svg width="13" height="22" viewBox="0 0 13 22"><path d="M10.8 2 2.4 11l8.4 9" fill="none" stroke="#007aff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="cnt">3</span></span>
+    <span class="contact">
+      <span class="avatar">🐱</span>
+      <span class="name">♥️ Dollya<svg width="6" height="9" viewBox="0 0 6 9"><path d="M1 1l3.5 3.5L1 8" fill="none" stroke="#8e8e93" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </span>
+    <span class="video"><svg width="30" height="20" viewBox="0 0 30 20"><rect x="1.2" y="1.8" width="18.4" height="16.4" rx="4.6" fill="none" stroke="#007aff" stroke-width="1.9"/><path d="M20.4 8.1 26.7 4.5a.8.8 0 0 1 1.2.7v9.6a.8.8 0 0 1-1.2.7l-6.3-3.6" fill="none" stroke="#007aff" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+  </div>
+
+  <div class="thread">
+    <p class="stamp">iMessage<br><b>Today</b> 9:14 PM</p>
+
+    <div class="grp in">
+      <p class="b">你完了</p>
+      <p class="b">人家说</p>
+    </div>
+    <div class="grp out">
+      <p class="b">只是鼻子被挡住了 （</p>
+    </div>
+    <div class="grp in">
+      <p class="b">当你说一个人可爱</p>
+    </div>
+    <div class="grp out">
+      <p class="b">叫妳往</p>
+      <p class="b">天上看</p>
+    </div>
+    <div class="grp in">
+      <p class="b">那你肯定喜欢上了</p>
+    </div>
+    <div class="grp out">
+      <p class="b jumbo">😢</p>
+      <p class="b">染上豆老师了吗</p>
+    </div>
+    <div class="grp in">
+      <p class="b">染上了</p>
+    </div>
+    <div class="grp out">
+      <p class="b">我去，不早说</p>
+      <p class="b">那怎么治疗</p>
+      <p class="b">🉐每天看豆老师照片吗</p>
+      <span class="status"><b>Read</b> 9:15 PM</span>
+    </div>
+    <div class="grp in">
+      <p class="b">我去</p>
+      <p class="b">罚你每天默念</p>
+      <p class="b act" role="button" tabindex="0" aria-haspopup="dialog">豆老师最美<i class="tap" aria-hidden="true"><svg><use href="#heart"/></svg></i></p>
+    </div>
+  </div>
+
+  <div class="compose" aria-hidden="true">
+    <span class="plus"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="#8e8e93" stroke-width="2" stroke-linecap="round"/></svg></span>
+    <span class="field">iMessage<svg width="14" height="20" viewBox="0 0 14 20"><rect x="4.2" y="1" width="5.6" height="11" rx="2.8" fill="#8e8e93"/><path d="M1.5 9.5a5.5 5.5 0 0 0 11 0M7 15v3.5" fill="none" stroke="#8e8e93" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+  </div>
+  <div class="home" aria-hidden="true"></div>
+</div>
+
+<dialog class="stage" aria-label="心跳">
+  <canvas aria-hidden="true"></canvas>
+  <div class="intro" aria-live="polite"></div>
+  <div class="copy">
+    <p class="who"><svg aria-hidden="true"><use href="#heart"/></svg>豆老师 (Dollya)<svg aria-hidden="true"><use href="#heart"/></svg></p>
+    <p class="since">我们已经相爱了</p>
+    <p class="clock"><b class="d">0</b> 天 <b class="h">0</b> 小时 <b class="m">0</b> 分钟 <b class="s">0</b> 秒</p>
+  </div>
+  <p class="skip" aria-hidden="true">轻点任意处跳过</p>
+  <button class="exit" type="button">退出心跳系统</button>
+</dialog>
+</template>
+</love-chat>
+<script>
+(function () {
+  var host = document.currentScript.previousElementSibling;
+  var root = host.shadowRoot;
+  if (!root) {
+    var tpl = host.querySelector('template[shadowrootmode]');
+    if (!tpl) return;
+    root = host.attachShadow({ mode: 'open' });
+    root.appendChild(tpl.content); tpl.remove();
+  }
+  var $ = function (s) { return root.querySelector(s); };
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ───────── 心跳引擎（WebGL · 3D 粒子心）───────── */
+function createHeart(canvas, o) {
+  o = o || {};
+  var PER = 60 / 80, DPR = Math.min(window.devicePixelRatio || 1, 2), TAU = Math.PI * 2;
+  var N = 30000, GLOW = 4500, DUST = 80, SPARK = 140, TOTAL = N + DUST + SPARK;
+  var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var gl = null, U = {}, W = 0, H = 0, S = 100, cx = 0, cy = 0, raf = 0, t0 = 0, last = 0, extra = 0, running = false, timer = 0, tilt = 0, tiltT = 0;
+  try { gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' }); } catch (e) {}
+
+  var VS = [
+    'attribute vec3 p; attribute vec4 r; attribute float k;',
+    'uniform vec2 res, c; uniform float S, t, b, dpr, big, wr, ws, ph, bi, yaw, amp;',
+    'varying vec4 col;',
+    'vec3 ry(vec3 v,float a){float s=sin(a),q=cos(a);return vec3(q*v.x+s*v.y,-s*v.x+q*v.y,v.z);}',
+    'void main(){',
+    '  vec2 px; float sz; vec4 cl;',
+    '  if(k>.5&&k<1.5){',
+    '    float f=fract(r.y+t*(.012+.02*r.z));',
+    '    px=vec2(r.x*res.x+14.*dpr*sin(t*.4+r.w*20.), res.y*(1.06-1.12*f));',
+    '    sz=(5.+r.z*20.)*dpr;',
+    '    float a=.15*sin(3.1416*f)*(.55+.45*sin(t*.8+r.w*40.));',
+    '    cl=vec4(mix(vec3(1.,.5,.68),vec3(1.,.84,.6),step(.8,r.w))*a,a);',
+    '  } else {',
+    '    vec3 o=vec3(0.,0.,.1); vec3 q=p; vec3 d=q-o; float L=length(d); vec3 n=d/(L+.001);',
+    '    float a; vec3 cc; float w=0.;',
+    '    if(k<.5){',
+    '      float u=(L-wr)*3.2; w=exp(-u*u)*ws*amp;',
+    '      q+=d*(.11*amp*b*(.55+.9*r.z))+n*.045*w+.014*amp*vec3(sin(t*.8+r.x*6.28),cos(t*.7+r.y*6.28),sin(t*.6+r.z*6.28));',
+    '    } else {',
+    '      q=ry(p,bi*2.4); d=q-o; n=normalize(d);',
+    '      q+=n*(.1+.5*r.z)*ph+vec3(0.,0.,.2*ph*(.4+r.w));',
+    '    }',
+    '    vec3 v=ry(q,yaw); vec3 nv=ry(n,yaw);',
+    '    float s=4./(4.-v.y);',
+    '    px=c+vec2(v.x,-v.z)*S*s;',
+    '    float rim=pow(1.-abs(nv.y),1.5);',
+    '    float fd=.55+.45*clamp(v.y*.5+.5,0.,1.);',
+    '    if(k<.5){',
+    '      float tw=.55+.45*sin(t*1.6+r.w*30.);',
+    '      sz=(1.3+r.z*2.)*(1.+.5*b+1.2*w)*dpr*(1.+S/(200.*dpr))*s;',
+    '      a=(.4+1.1*rim)*fd*tw*(.85+.55*b+.8*w);',
+    '      cc=mix(vec3(.8,.03,.2),vec3(1.,.22,.42),r.z)+vec3(0.,.34,.3)*rim*r.z+step(.988,r.w)*vec3(.8,.62,.66);',
+    '    } else {',
+    '      float f=max(0.,1.-ph/(.4+.4*r.x)); a=f*f*.9; sz=(3.+r.y*5.)*dpr*s; cc=vec3(1.,.6,.72);',
+    '    }',
+    '    cl=vec4(cc*a,a);',
+    '  }',
+    '  if(big>.5){sz*=4.;cl*=.065;}',
+    '  col=cl; gl_PointSize=min(sz,60.);',
+    '  gl_Position=vec4(px.x/res.x*2.-1.,1.-px.y/res.y*2.,0.,1.);',
+    '}'
+  ].join('\n');
+  var FS = 'precision mediump float;varying vec4 col;void main(){float d=length(gl_PointCoord-.5)*2.;float a=1.-smoothstep(0.,1.,d);gl_FragColor=col*a*a;}';
+
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  function inside(x, y, z) { var a = x * x + 2.25 * y * y + z * z - 1; return a * a * a - x * x * z * z * z - .1125 * y * y * z * z * z <= 0; }
+  function rnd() { return Math.random(); }
+
+  function init() {
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+    gl.useProgram(pr);
+    ['res', 'c', 'S', 't', 'b', 'dpr', 'big', 'wr', 'ws', 'ph', 'bi', 'yaw', 'amp'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var data = new Float32Array(TOTAL * 8), i, j = 0;
+    function put(x, y, z, kind) { data.set([x, y, z, rnd(), rnd(), rnd(), rnd(), kind], j); j += 8; }
+    function surface(shell) {
+      var u = rnd() * 2 - 1, th = rnd() * TAU, sq = Math.sqrt(1 - u * u), dx = sq * Math.cos(th), dy = sq * Math.sin(th), dz = u, lo = 0, hi = 2.2, m;
+      for (m = 0; m < 22; m++) { var mid = (lo + hi) / 2; if (inside(mid * dx, mid * dy, .1 + mid * dz)) lo = mid; else hi = mid; }
+      var rr = shell ? lo * (1 + .05 * Math.log(1 - rnd())) : lo * Math.pow(rnd(), .5);
+      return [rr * dx, rr * dy, .1 + rr * dz, lo, dx, dy, dz];
+    }
+    for (i = 0; i < N; i++) { var s = surface(i % 10 < 7); put(s[0], s[1], s[2], 0); }
+    for (i = 0; i < DUST; i++) put(0, 0, 0, 1);
+    for (i = 0; i < SPARK; i++) { var q = surface(true); put(q[0], q[1], q[2], 2); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    [['p', 3, 0], ['r', 4, 12], ['k', 1, 28]].forEach(function (a) {
+      var l = gl.getAttribLocation(pr, a[0]); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, a[1], gl.FLOAT, false, 32, a[2]);
+    });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
+    return true;
+  }
+  var ok = !!gl && init();
+
+  function build() {
+    var r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    var top = Math.min(290, Math.max(150, H * .3)), avail = H - top - (o.bottom || 80);
+    S = Math.max(40, Math.min(W * .32, avail * .4, 185));
+    cx = W / 2; cy = top + avail / 2 + .135 * S;
+    if (o.onLayout) o.onLayout(cx, cy - .15 * S, S);
+    if (ok) gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function render(el, b, yaw, amp) {
+    var ph = el % PER;
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform2f(U.c, cx * DPR, cy * DPR);
+    gl.uniform1f(U.S, S * DPR); gl.uniform1f(U.t, el); gl.uniform1f(U.b, b); gl.uniform1f(U.dpr, DPR);
+    gl.uniform1f(U.wr, ph / .55 * 2.2); gl.uniform1f(U.ws, Math.max(0, 1 - ph / .55));
+    gl.uniform1f(U.ph, ph); gl.uniform1f(U.bi, Math.floor(el / PER)); gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.amp, amp);
+    gl.uniform1f(U.big, 0); gl.drawArrays(gl.POINTS, 0, TOTAL);
+    gl.uniform1f(U.big, 1); gl.drawArrays(gl.POINTS, 0, GLOW);
+    if (o.onBeat) o.onBeat(b);
+  }
+
+  function lite() {
+    var g = canvas.getContext('2d'); if (!g) return;
+    var k = S / 14; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+    g.shadowColor = 'rgba(255,50,100,.9)'; g.shadowBlur = S * .5; g.fillStyle = '#ff3d6e'; g.beginPath();
+    for (var i = 0; i <= 120; i++) {
+      var t = i / 120 * TAU, x = 16 * Math.pow(Math.sin(t), 3), y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      if (i) g.lineTo(cx + x * k, cy - .135 * S + (y - 2.5) * k); else g.moveTo(cx + x * k, cy - .135 * S + (y - 2.5) * k);
+    }
+    g.fill();
+    if (canvas.animate) canvas.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: .07 }, { transform: 'scale(.99)', offset: .2 }, { transform: 'scale(1.045)', offset: .43 }, { transform: 'scale(1)' }], { duration: PER * 1000, iterations: Infinity });
+  }
+
+  function env(x, a, d) { return x < 0 ? 0 : (1 - Math.exp(-x / a)) * Math.exp(-x / d); }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(.05, (now - last) / 1000); last = now;
+    var el = (now - t0) / 1000, ph = el % PER, amp = rm ? .5 : 1;
+    extra *= Math.exp(-dt * 3); tilt += (tiltT - tilt) * Math.min(1, dt * 4);
+    var b = 1.7 * (env(ph, .018, .1) + .6 * env(ph - .3, .018, .11)) + extra;
+    render(el, b, (rm ? 0 : Math.sin(el * .4) * .5) + tilt, amp);
+  }
+
+  window.addEventListener('resize', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!running) return; build(); if (!ok) lite(); }, 150);
+  });
+  window.addEventListener('pointermove', function (e) { if (running) tiltT = (e.clientX / innerWidth - .5) * .6; });
+
+  return {
+    prepare: function () { return Promise.resolve(); },
+    start: function () {
+      if (running) return; running = true; build();
+      if (!ok) { lite(); return; }
+      t0 = last = performance.now(); raf = requestAnimationFrame(frame);
+    },
+    stop: function () { running = false; cancelAnimationFrame(raf); },
+    pulse: function () { extra = Math.min(1.3, extra + .8); }
+  };
+}
+
+  /* ══ 1. 聊天框：逐条弹出 ══ */
+  var phone = $('.phone'), groups = [].slice.call(root.querySelectorAll('.grp'));
+  groups.forEach(function (g) {
+    if (!g.classList.contains('in')) return;
+    var t = document.createElement('div');
+    t.className = 'typing'; t.setAttribute('aria-hidden', 'true'); t.innerHTML = '<i></i><i></i><i></i>';
+    g.insertBefore(t, g.firstChild); g.typing = t;
+  });
+  var skipChat = false, wake = null;
+  function sleep(ms) {
+    return skipChat ? Promise.resolve() : new Promise(function (r) { wake = r; setTimeout(r, ms); });
+  }
+  async function play() {
+    for (var g of groups) {
+      if (g.typing) { g.typing.classList.add('on'); await sleep(760); g.typing.classList.remove('on'); }
+      else await sleep(300);
+      for (var b of g.querySelectorAll('.b')) { b.classList.add('show'); await sleep(310); }
+      var st = g.querySelector('.status');
+      if (st) { await sleep(150); st.classList.add('show'); }
+      await sleep(280);
+    }
+    host.classList.add('done');
+  }
+  if (reduce) host.classList.add('done');
+  else {
+    host.classList.add('pre');
+    var go = function () { play(); };
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); }
+      }, { threshold: 0.4 });
+      io.observe(phone);
+    } else go();
+    phone.addEventListener('click', function () {
+      if (!host.classList.contains('done')) { skipChat = true; if (wake) wake(); }
+    });
+  }
+
+  /* ══ 2. 心跳舞台（含幕布淡入 + 逐行打字 + 文字完全淡出后爱心淡入） ══ */
+  var stage = $('.stage'), intro = $('.intro'), exitBtn = $('.exit'), act = $('.act');
+  var heart = createHeart(stage.querySelector('canvas'), { glyph: '', font: '"Tuffy Kai","Kaiti TC","STKaiti","Noto Serif CJK SC",serif' });
+  var SCRIPT = [
+    ['log', '正在连接心跳系统...'], ['log', '加载情感模块...'], ['log', '识别唯一变量：豆老师 (Dollya) ❤️'],
+    ['story', '检索记忆数据库：2003年农历九月十四，那是奇迹诞生的日子。'], ['story', '而 5月11日，是我们的开始。'],
+    ['gap', ''], ['poem', '我想写一段代码，'], ['poem', '只为妳一个人运行。'], ['gap', ''], ['log', '编译完成。']
+  ];
+  var START = new Date('2026-05-11T13:01:01+08:00').getTime();
+  var els = { d: $('.d'), h: $('.h'), m: $('.m'), s: $('.s') };
+  var session = 0, skipIntro = false, clockTimer = 0;
+
+  function tickClock() {
+    var s = Math.max(0, Math.floor((Date.now() - START) / 1000));
+    els.d.textContent = Math.floor(s / 86400); els.h.textContent = Math.floor(s % 86400 / 3600);
+    els.m.textContent = Math.floor(s % 3600 / 60); els.s.textContent = s % 60;
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, skipIntro ? 0 : ms); }); }
+
+  async function typeIntro(my) {
+    intro.textContent = '';
+    for (var item of SCRIPT) {
+      if (my !== session) return false;
+      var p = document.createElement('p'); p.className = 'ln ' + item[0]; intro.appendChild(p);
+      requestAnimationFrame(function (el) { return function () { el.classList.add('vis'); }; }(p));
+      if (item[0] === 'gap') { p.innerHTML = '&nbsp;'; await wait(600); continue; }
+      p.classList.add('cur');
+      for (var ch of item[1]) {
+        if (skipIntro) { p.textContent = item[1]; break; }
+        p.textContent += ch; await wait(100);
+        if (my !== session) return false;
+      }
+      p.classList.remove('cur');
+      await wait(600);
+    }
+    return my === session;
+  }
+
+  async function open() {
+    var my = ++session; skipIntro = false;
+    document.documentElement.style.overflow = 'hidden';
+    stage.classList.remove('fading', 'final', 'open');
+    if (!stage.open) { if (stage.showModal) stage.showModal(); else stage.setAttribute('open', ''); }
+    // 双帧启动确保 display:none -> block 后 opacity:0 -> 1 淡入过渡稳定触发
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { if (my === session) stage.classList.add('open'); });
+    });
+    requestAnimationFrame(function () { heart.prepare(); });
+    exitBtn.focus({ preventScroll: true });
+
+    await new Promise(function (r) { setTimeout(r, 350); });
+    if (my !== session) return;
+
+    if (!await typeIntro(my)) return;
+    await wait(900); if (my !== session) return;
+
+    // 第一段过渡：开场文字先完整淡出（对齐第二份代码的 showHeart 时序）
+    stage.classList.add('fading');
+    await wait(900); if (my !== session) return;
+
+    // 第二段过渡：粒子爱心与相爱计时器淡入
+    stage.classList.add('final');
+    heart.start(); tickClock(); clearInterval(clockTimer); clockTimer = setInterval(tickClock, 1000);
+  }
+
+  function close() {
+    var my = ++session;
+    stage.classList.remove('open');
+    setTimeout(function () {
+      if (my !== session) return;
+      heart.stop(); clearInterval(clockTimer);
+      if (stage.close) stage.close(); else stage.removeAttribute('open');
+      stage.classList.remove('fading', 'final'); intro.textContent = '';
+      document.documentElement.style.overflow = '';
+    }, 900);
+  }
+
+  act.addEventListener('click', open);
+  act.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  stage.addEventListener('click', function () {
+    if (!stage.classList.contains('final')) skipIntro = true; else heart.pulse();
+  });
+  exitBtn.addEventListener('click', function (e) { e.stopPropagation(); close(); });
+  stage.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+})();
+</script>

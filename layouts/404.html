@@ -1,0 +1,378 @@
+{{- define "main" -}}
+<article class="book nf-book">
+    <header class="book-head">
+        <h1 class="book-title">四〇四</h1>
+    </header>
+
+    <hr class="book-rule">
+
+    <div class="book-body nf-body">
+        <p class="nf-desc">
+            此頁付丙，或已遷往別處。
+        </p>
+
+        <nav class="nf-nav" aria-label="页面跳转">
+            <a href="{{ "/" | relURL }}">返歸首頁</a>
+            <span class="nf-sep" aria-hidden="true">·</span>
+            <a href="{{ "archives/" | relURL }}">重見目次</a>
+        </nav>
+
+        <section class="g2048" aria-label="二〇四八小游戏">
+            <div class="g2048-head">
+                <div class="g2048-scores">
+                    <div class="g2048-stat" id="gScoreBox">
+                        <span class="g2048-label">現得</span>
+                        <span class="g2048-val" id="gScore">0</span>
+                    </div>
+                    <div class="g2048-stat">
+                        <span class="g2048-label">最高</span>
+                        <span class="g2048-val" id="gBest">0</span>
+                    </div>
+                </div>
+                <button type="button" class="g2048-btn is-primary" id="gNew">重開一局</button>
+            </div>
+
+            <div class="g2048-stage" id="gStage">
+                <div class="g2048-inner">
+                    <div class="g2048-grid" aria-hidden="true">
+                        {{- range seq 16 }}<div class="g2048-cell"></div>{{ end }}
+                    </div>
+                    <div class="g2048-tiles" id="gTiles" role="grid" aria-label="四乘四棋盘"></div>
+                </div>
+
+                <div class="g2048-banner" id="gWin" hidden>
+                    <span>二〇四八已成</span>
+                    <button type="button" class="g2048-btn" id="gKeep">繼續推演</button>
+                </div>
+
+                <div class="g2048-overlay" id="gOver" hidden>
+                    <p class="g2048-over-title">局終 · 無路可走</p>
+                    <p class="g2048-over-sub" id="gFinalScore">最終得分 0</p>
+                    <button type="button" class="g2048-btn is-primary" id="gRetry">再來一局</button>
+                </div>
+            </div>
+        </section>
+    </div>
+</article>
+
+
+<script>
+(() => {
+  const SIZE = 4;
+  const BEST_KEY = "chlzhong_2048_best";
+  const stageEl = document.getElementById("gStage");
+  const tilesEl = document.getElementById("gTiles");
+  const scoreBoxEl = document.getElementById("gScoreBox");
+  const scoreEl = document.getElementById("gScore");
+  const bestEl = document.getElementById("gBest");
+  const newBtn = document.getElementById("gNew");
+  const retryBtn = document.getElementById("gRetry");
+  const keepBtn = document.getElementById("gKeep");
+  const winBanner = document.getElementById("gWin");
+  const overOverlay = document.getElementById("gOver");
+  const finalScoreEl = document.getElementById("gFinalScore");
+
+  const tileDomMap = new Map();
+  let ghosts = [];
+  let ghostTimer = null;
+  let nextId = 1;
+  let grid = [];
+  let score = 0;
+  let best = Number(localStorage.getItem(BEST_KEY) || 0);
+  let won = false;
+  let over = false;
+
+  bestEl.textContent = best;
+
+  function emptyGrid() {
+    return Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  }
+
+  function flushGhosts() {
+    if (ghostTimer) {
+      clearTimeout(ghostTimer);
+      ghostTimer = null;
+    }
+    for (let i = 0; i < ghosts.length; i++) ghosts[i].remove();
+    ghosts = [];
+  }
+
+  function createTileEl(tile, cls) {
+    const el = document.createElement("div");
+    el.className = "g2048-tile" + (cls ? " " + cls : "");
+    el.style.setProperty("--r", tile.r);
+    el.style.setProperty("--c", tile.c);
+
+    const inner = document.createElement("div");
+    inner.className = "g2048-tile-inner";
+    inner.dataset.v = String(tile.v);
+    inner.textContent = tile.v;
+
+    el.appendChild(inner);
+    return el;
+  }
+
+  function addRandomTile() {
+    const empty = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!grid[r][c]) empty.push([r, c]);
+      }
+    }
+    if (!empty.length) return;
+    const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+    grid[r][c] = { id: nextId++, v: Math.random() < 0.9 ? 2 : 4, r, c, isNew: true, mergedFrom: null };
+  }
+
+  function canMove() {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (!t) return true;
+        if (c + 1 < SIZE && grid[r][c + 1]?.v === t.v) return true;
+        if (r + 1 < SIZE && grid[r + 1][c]?.v === t.v) return true;
+      }
+    }
+    return false;
+  }
+
+  function updateScore(gained) {
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+    if (gained > 0) {
+      const pop = document.createElement("span");
+      pop.className = "g2048-delta";
+      pop.textContent = `+${gained}`;
+      scoreBoxEl.appendChild(pop);
+      pop.addEventListener("animationend", () => pop.remove(), { once: true });
+    }
+  }
+
+  function render(instant) {
+    flushGhosts();
+
+    if (instant) {
+      tileDomMap.forEach((el) => el.remove());
+      tileDomMap.clear();
+      const frag = document.createDocumentFragment();
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const tile = grid[r][c];
+          if (!tile) continue;
+          const el = createTileEl(tile, tile.isNew ? "is-new" : "");
+          tileDomMap.set(tile.id, el);
+          frag.appendChild(el);
+          tile.isNew = false;
+          tile.mergedFrom = null;
+        }
+      }
+      tilesEl.appendChild(frag);
+      return;
+    }
+
+    const liveIds = new Set();
+    const frag = document.createDocumentFragment();
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const tile = grid[r][c];
+        if (!tile) continue;
+        liveIds.add(tile.id);
+
+        if (tile.mergedFrom) {
+          for (let i = 0; i < tile.mergedFrom.length; i++) {
+            const srcEl = tileDomMap.get(tile.mergedFrom[i].id);
+            if (srcEl) {
+              tileDomMap.delete(tile.mergedFrom[i].id);
+              srcEl.classList.remove("is-new", "is-merged");
+              srcEl.classList.add("is-ghost");
+              srcEl.style.setProperty("--r", tile.r);
+              srcEl.style.setProperty("--c", tile.c);
+              ghosts.push(srcEl);
+            }
+          }
+          const mergedEl = createTileEl(tile, "is-merged");
+          tileDomMap.set(tile.id, mergedEl);
+          frag.appendChild(mergedEl);
+          tile.mergedFrom = null;
+        } else {
+          const existing = tileDomMap.get(tile.id);
+          if (existing) {
+            existing.classList.remove("is-new", "is-merged");
+            existing.style.setProperty("--r", tile.r);
+            existing.style.setProperty("--c", tile.c);
+          } else {
+            const spawnedEl = createTileEl(tile, tile.isNew ? "is-new" : "");
+            tileDomMap.set(tile.id, spawnedEl);
+            frag.appendChild(spawnedEl);
+            tile.isNew = false;
+          }
+        }
+      }
+    }
+
+    if (frag.childNodes.length) tilesEl.appendChild(frag);
+
+    tileDomMap.forEach((el, id) => {
+      if (!liveIds.has(id)) {
+        el.remove();
+        tileDomMap.delete(id);
+      }
+    });
+
+    if (ghosts.length) ghostTimer = setTimeout(flushGhosts, 110);
+  }
+
+  const VECTORS = {
+    up: { dr: -1, dc: 0 },
+    down: { dr: 1, dc: 0 },
+    left: { dr: 0, dc: -1 },
+    right: { dr: 0, dc: 1 }
+  };
+
+  function move(dir) {
+    if (over) return;
+    const vec = VECTORS[dir];
+    if (!vec) return;
+
+    flushGhosts();
+
+    const rows = dir === "down" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+    const cols = dir === "right" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const t = grid[r][c];
+        if (t) {
+          t.merged = false;
+          t.mergedFrom = null;
+          t.isNew = false;
+        }
+      }
+    }
+
+    let moved = false;
+    let gained = 0;
+
+    for (let ri = 0; ri < SIZE; ri++) {
+      const r = rows[ri];
+      for (let ci = 0; ci < SIZE; ci++) {
+        const c = cols[ci];
+        const tile = grid[r][c];
+        if (!tile) continue;
+
+        let curR = r;
+        let curC = c;
+        let nxtR = curR + vec.dr;
+        let nxtC = curC + vec.dc;
+
+        while (nxtR >= 0 && nxtR < SIZE && nxtC >= 0 && nxtC < SIZE && !grid[nxtR][nxtC]) {
+          curR = nxtR;
+          curC = nxtC;
+          nxtR += vec.dr;
+          nxtC += vec.dc;
+        }
+
+        const target = nxtR >= 0 && nxtR < SIZE && nxtC >= 0 && nxtC < SIZE ? grid[nxtR][nxtC] : null;
+
+        if (target && target.v === tile.v && !target.merged) {
+          const val = tile.v * 2;
+          grid[r][c] = null;
+          grid[nxtR][nxtC] = { id: nextId++, v: val, r: nxtR, c: nxtC, merged: true, mergedFrom: [target, tile], isNew: false };
+          gained += val;
+          if (val === 2048 && !won) {
+            won = true;
+            winBanner.hidden = false;
+          }
+          moved = true;
+        } else if (curR !== r || curC !== c) {
+          grid[r][c] = null;
+          tile.r = curR;
+          tile.c = curC;
+          grid[curR][curC] = tile;
+          moved = true;
+        }
+      }
+    }
+
+    if (!moved) return;
+
+    score += gained;
+    addRandomTile();
+
+    if (!canMove()) {
+      over = true;
+      finalScoreEl.textContent = `最終得分 ${score}`;
+      overOverlay.hidden = false;
+    }
+
+    render(false);
+    updateScore(gained);
+  }
+
+  function init() {
+    grid = emptyGrid();
+    score = 0;
+    won = false;
+    over = false;
+    winBanner.hidden = true;
+    overOverlay.hidden = true;
+    addRandomTile();
+    addRandomTile();
+    render(true);
+    updateScore(0);
+  }
+
+  newBtn.addEventListener("click", init);
+  retryBtn.addEventListener("click", init);
+  keepBtn.addEventListener("click", () => { winBanner.hidden = true; });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+    const map = {
+      ArrowUp: "up", w: "up", W: "up",
+      ArrowDown: "down", s: "down", S: "down",
+      ArrowLeft: "left", a: "left", A: "left",
+      ArrowRight: "right", d: "right", D: "right"
+    };
+    const dir = map[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    move(dir);
+  });
+
+  let sx = 0, sy = 0, tracking = false;
+  stageEl.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1 || e.target.closest("button")) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+
+  stageEl.addEventListener("touchmove", (e) => {
+    if (tracking) e.preventDefault();
+  }, { passive: false });
+
+  stageEl.addEventListener("touchend", (e) => {
+    if (!tracking) return;
+    tracking = false;
+    if (!e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+  }, { passive: true });
+
+  stageEl.addEventListener("touchcancel", () => { tracking = false; }, { passive: true });
+
+  init();
+})();
+</script>
+{{- end -}}

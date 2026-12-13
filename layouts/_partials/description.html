@@ -1,0 +1,11 @@
+{{- $desc := site.Params.description -}}
+{{- if .Params.password -}}
+  {{- $desc = "这一篇需要密码才能阅读。" -}}
+{{- else if .Description -}}
+  {{- $desc = .Description -}}
+{{- else if .IsPage -}}
+  {{- with .Summary -}}
+    {{- $desc = . | plainify | htmlUnescape | strings.TrimSpace | truncate 160 -}}
+  {{- end -}}
+{{- end -}}
+{{- return $desc -}}

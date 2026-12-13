@@ -1,0 +1,31 @@
+{{- define "main" -}}
+{{- $total := len .RegularPages -}}
+<article class="book">
+  <header class="book-head">
+    <h1 class="book-title">{{ .Title }}</h1>
+    <hr class="book-rule">
+  </header>
+
+  <div class="book-body">
+    {{- $n := $total }}
+    {{- range .RegularPages.GroupByDate "2006" }}
+    <section class="wall-year" id="y{{ .Key }}">
+      <header class="wall-year-head">
+        <h2>{{ partial "cn-number.html" .Key }} 年</h2>
+        <span class="wall-year-count">{{ printf "%02d" (len .Pages) }} FILMS</span>
+      </header>
+      <ul class="wall" role="list">
+        {{- range .Pages.ByDate.Reverse }}
+          {{- partial "poster.html" (dict "page" . "index" $n "eager" (gt $n (sub $total 8)) "first" (eq $n $total)) }}
+          {{- $n = sub $n 1 }}
+        {{- end }}
+      </ul>
+    </section>
+    {{- end }}
+
+    {{- with .Content }}
+    <footer class="wall-note">{{ . }}</footer>
+    {{- end }}
+  </div>
+</article>
+{{- end -}}

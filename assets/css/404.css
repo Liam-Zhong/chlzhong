@@ -1,0 +1,241 @@
+.nf-body { text-align: center; }
+.nf-desc { line-height: 1.9; }
+
+.nf-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  height: 1.85rem;
+  margin-bottom: 2rem;
+  font-size: .9375rem;
+  letter-spacing: .08em;
+  contain: layout;
+
+  & a { line-height: 1.4; }
+}
+.nf-sep { color: var(--muted); }
+
+.g2048 {
+  --g-accent: #7a2634;
+  --g-accent-ink: #faf5ee;
+  --g-paper: #f7f2e7;
+  --g-board-bg: color-mix(in srgb, var(--panel) 82%, #dfd4c0 18%);
+  --g-cell-bg: color-mix(in srgb, var(--g-paper) 72%, var(--panel) 28%);
+  --g-line: rgb(43 30 22 / 18%);
+  --g-line-strong: rgb(43 30 22 / 36%);
+  --g-gap: 8px;
+  max-width: 372px;
+  margin: 0 auto 1rem;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout;
+
+  @media (prefers-color-scheme: dark) {
+    --g-accent: #a8384b;
+    --g-accent-ink: #fff7f5;
+    --g-board-bg: rgb(255 255 255 / 5%);
+    --g-cell-bg: rgb(255 255 255 / 4%);
+    --g-line: rgb(235 224 208 / 16%);
+    --g-line-strong: rgb(235 224 208 / 34%);
+  }
+}
+
+.g2048-head {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.g2048-scores { display: flex; gap: .5rem; }
+
+.g2048-stat {
+  position: relative;
+  min-width: 68px;
+  padding: .35rem .65rem;
+  border: 1px solid var(--g-line);
+  border-radius: 2px;
+  background: var(--g-cell-bg);
+}
+
+.g2048-label {
+  display: block;
+  color: var(--muted);
+  font-size: .6875rem;
+  letter-spacing: .14em;
+}
+
+.g2048-val {
+  display: block;
+  margin-top: .1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.g2048-delta {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  color: var(--g-accent);
+  font-size: .8125rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+@keyframes g2048-score-up {
+  to { opacity: 0; translate: 0 -22px; }
+}
+
+.g2048-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .42rem .85rem;
+  border: 1px solid var(--g-line-strong);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: .8125rem;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, opacity .16s ease;
+
+  &:hover { border-color: var(--g-accent); color: var(--g-accent); }
+  &.is-primary { border-color: var(--g-accent); background: var(--g-accent); color: var(--g-accent-ink); }
+  &.is-primary:hover { opacity: .9; color: var(--g-accent-ink); }
+}
+
+.g2048-stage {
+  position: relative;
+  aspect-ratio: 1;
+  padding: var(--g-gap);
+  border: 1.5px solid var(--g-line-strong);
+  border-radius: 2px;
+  background: var(--g-board-bg);
+  box-shadow: inset 0 0 0 2px var(--g-board-bg), inset 0 0 0 3px var(--g-line);
+  touch-action: none;
+  contain: layout paint;
+}
+
+.g2048-inner { position: relative; height: 100%; }
+
+.g2048-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--g-gap);
+  height: 100%;
+}
+
+.g2048-cell { border-radius: 2px; background: var(--g-cell-bg); }
+.g2048-tiles { position: absolute; inset: 0; pointer-events: none; }
+
+.g2048-tile {
+  --size: calc((100% - 3 * var(--g-gap)) / 4);
+  position: absolute;
+  z-index: 2;
+  width: var(--size);
+  height: var(--size);
+  translate: calc(var(--c) * (100% + var(--g-gap))) calc(var(--r) * (100% + var(--g-gap)));
+
+  &.is-ghost { z-index: 1; }
+  &.is-merged { z-index: 3; }
+}
+
+.g2048-tile-inner {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border: 1px solid var(--g-line);
+  border-radius: 2px;
+  background: #fbf8f1;
+  color: #3a2b22;
+  font-size: clamp(1.25rem, 5vw, 1.65rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+
+  &[data-v="4"] { background: #f3ead8; }
+  &[data-v="8"] { background: #e6d1b1; color: #2f2018; }
+  &[data-v="16"] { background: #d9b38c; color: #261710; }
+  &[data-v="32"] { background: #c88a6b; color: #fffaf4; border-color: transparent; }
+  &[data-v="64"] { background: #b56252; color: #fffaf4; border-color: transparent; }
+
+  &:is([data-v="128"], [data-v="256"], [data-v="512"]) {
+    background: #963b47;
+    color: #fdf6ee;
+    border-color: transparent;
+    font-size: clamp(1.1rem, 4.4vw, 1.45rem);
+  }
+
+  &:is([data-v="1024"], [data-v="2048"], [data-v="4096"], [data-v="8192"]) {
+    background: #7a2634;
+    color: #fff8f0;
+    border-color: transparent;
+    font-size: clamp(.98rem, 3.9vw, 1.25rem);
+    box-shadow: 0 0 0 1px rgb(122 38 52 / 35%);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &[data-v="2"] { background: #27221e; color: #e8dfd2; }
+    &[data-v="4"] { background: #332b24; color: #efe7db; }
+    &[data-v="8"] { background: #4a3b2e; color: #f7efe4; }
+    &[data-v="16"] { background: #664936; color: #efe7db; }
+  }
+}
+
+@keyframes g2048-appear {
+  from { opacity: 0; transform: scale(0); }
+}
+
+@keyframes g2048-pop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .g2048-delta { animation: g2048-score-up 600ms ease-out forwards; }
+  .g2048-tile { transition: translate 100ms ease-in-out; }
+  .g2048-tile.is-new .g2048-tile-inner { animation: g2048-appear 200ms ease 100ms backwards; }
+  .g2048-tile.is-merged .g2048-tile-inner { animation: g2048-pop 200ms ease 100ms backwards; }
+}
+
+.g2048-banner {
+  position: absolute;
+  inset: auto 12px 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .55rem .75rem;
+  border: 1px solid var(--g-accent);
+  border-radius: 2px;
+  background: var(--g-paper);
+  color: var(--g-accent);
+  font-size: .875rem;
+  letter-spacing: .08em;
+}
+
+.g2048-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  background: color-mix(in srgb, var(--g-paper) 88%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.g2048-over-title {
+  color: var(--g-accent);
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+
+.g2048-over-sub { color: var(--muted); font-size: .875rem; }

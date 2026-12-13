@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="{{ site.Language.Locale }}">
+{{- partial "head.html" . }}
+<body>
+  <div class="sheet{{ if .Params.wide }} sheet--wide{{ end }}">
+    {{- partial "header.html" . }}
+    <main{{ if .Params.wide }} class="main--wide"{{ end }}>
+      {{- block "main" . }}{{ end }}
+    </main>
+    {{- if not (or (eq .Kind "404") (in (slice "/about/" "/contact/" "/archives/" "/movies/") .RelPermalink)) }}
+      {{- partial "footer.html" . }}
+    {{- end }}
+  </div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{{- $summary := .Get "summary" | default (errorf "collapse: missing param 'summary' at %s" .Position) -}}
+<details{{ if eq (string (.Get "openByDefault")) "true" }} open{{ end }}>
+  <summary>{{ $summary | .Page.RenderString (dict "display" "inline") }}</summary>
+  {{ .Get "content" | .Page.RenderString }}
+</details>

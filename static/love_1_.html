@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#080304">
+<title>要娶豆老师！</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<style>
+@font-face{font-family:"Tuffy Kai";src:url("/fonts/TuffyKai.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Tuffy Title";src:url("/fonts/TuffyTitle.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+627F,U+9716}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#080304}
+body{
+  color:#f6dde2;text-align:center;-webkit-text-size-adjust:100%;touch-action:manipulation;
+  font-family:"Tuffy Kai","Kaiti TC","STKaiti","KaiTi","Noto Serif CJK SC",serif;
+}
+.stage{
+  position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;
+  background:radial-gradient(ellipse 75% 62% at 50% 50%,#2a0b16 0%,#15060c 52%,#080304 100%);
+}
+canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 2.6s ease}
+.on canvas{opacity:1}
+
+.copy{position:absolute;left:0;right:0;top:clamp(52px,10.5vh,108px);padding:0 16px;opacity:0;transition:opacity 2.4s ease .5s}
+.on .copy{opacity:1}
+.who{display:flex;align-items:center;justify-content:center;gap:.5em;margin:0;font-size:clamp(30px,6vw,44px);line-height:1.3;letter-spacing:.06em;color:#ffdfe5;text-shadow:0 0 22px rgba(255,64,106,.5)}
+.since{margin:.7rem 0 0;font-size:clamp(14px,2.8vw,16px);letter-spacing:.34em;text-indent:.34em;color:#c58e9b}
+.clock{margin:.3rem 0 0;font-size:clamp(17px,3.4vw,23px);letter-spacing:.06em;color:#e3bcc5;font-variant-numeric:tabular-nums}
+.clock b{font-weight:400;color:#fff4f6;text-shadow:0 0 14px rgba(255,70,110,.65)}
+
+/* 落款：与博客首页同一个「承霖」 */
+.seal{
+  position:absolute;right:max(20px,3vw);bottom:max(20px,3.4vh);display:block;width:34px;padding:9px 0 8px;
+  background:#b3202c;color:#fbe7e2;border-radius:2px;text-decoration:none;text-align:center;
+  font:21px/1.14 "Tuffy Title","Noto Serif CJK SC",serif;writing-mode:vertical-rl;text-orientation:upright;
+  opacity:0;transition:opacity 2s ease 2s;
+}
+.on .seal{opacity:.88}
+.seal:hover,.seal:focus-visible{opacity:1;outline:0}
+.seal:focus-visible{box-shadow:0 0 0 2px #080304,0 0 0 4px #ff6d8c}
+.glyph{position:absolute;left:50%;top:50%;line-height:1;color:#ffe9ee;text-shadow:0 0 14px rgba(255,70,110,.9),0 0 40px rgba(255,30,80,.5);opacity:0;transition:opacity 2.6s ease .3s;pointer-events:none;will-change:transform}
+.on .glyph{opacity:.92}
+@keyframes lub{0%,100%{transform:scale(1)}7%{transform:scale(1.06)}20%{transform:scale(.99)}43%{transform:scale(1.04)}}
+</style>
+<noscript><style>.copy{opacity:1}.clock{display:none}</style></noscript>
+</head>
+<body>
+<main class="stage" id="stage">
+  <canvas id="heart" aria-hidden="true"></canvas>
+  <div class="glyph" id="glyph" aria-hidden="true">豆</div>
+  <div class="copy">
+    <h1 class="who" style="font-weight:400">豆老师 (Dollya)</h1>
+    <p class="since">我们已经相爱了</p>
+    <p class="clock"><b id="d">0</b> 天 <b id="h">0</b> 小时 <b id="m">0</b> 分钟 <b id="s">0</b> 秒</p>
+  </div>
+  <a class="seal" href="/" aria-label="承霖 · 返回博客">承霖</a>
+</main>
+
+<script>
+(function () {
+/* ───────── 心跳引擎（WebGL · 3D 粒子心）─────────
+   做法参考 three.js 社区的常见思路：在心形曲面上均匀撒点（表面采样）+ 加色混合 + 一层放大压淡的辉光（近似 selective bloom）。
+   区别在于全部在顶点着色器里完成：真正的 3D 心（隐函数曲面），透视、缓慢摇摆、边缘发亮；
+   心跳 80 次/分钟，每拍「咚—咚」：整颗心弹性膨胀、一圈光的涟漪扫过、心口迸出一撮上升的火星。 */
+function createHeart(canvas, o) {
+  o = o || {};
+  var PER = 60 / 80, DPR = Math.min(window.devicePixelRatio || 1, 2), TAU = Math.PI * 2;
+  var N = 30000, GLOW = 4500, DUST = 80, SPARK = 140, TOTAL = N + DUST + SPARK;
+  var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var gl = null, U = {}, W = 0, H = 0, S = 100, cx = 0, cy = 0, raf = 0, t0 = 0, last = 0, extra = 0, running = false, timer = 0, tilt = 0, tiltT = 0;
+  try { gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' }); } catch (e) {}
+
+  var VS = [
+    'attribute vec3 p; attribute vec4 r; attribute float k;',
+    'uniform vec2 res, c; uniform float S, t, b, dpr, big, wr, ws, ph, bi, yaw, amp;',
+    'varying vec4 col;',
+    'vec3 ry(vec3 v,float a){float s=sin(a),q=cos(a);return vec3(q*v.x+s*v.y,-s*v.x+q*v.y,v.z);}',
+    'void main(){',
+    '  vec2 px; float sz; vec4 cl;',
+    '  if(k>.5&&k<1.5){',                                  // 背景里缓缓上升的柔光（景深：大小各异）
+    '    float f=fract(r.y+t*(.012+.02*r.z));',
+    '    px=vec2(r.x*res.x+14.*dpr*sin(t*.4+r.w*20.), res.y*(1.06-1.12*f));',
+    '    sz=(5.+r.z*20.)*dpr;',
+    '    float a=.15*sin(3.1416*f)*(.55+.45*sin(t*.8+r.w*40.));',
+    '    cl=vec4(mix(vec3(1.,.5,.68),vec3(1.,.84,.6),step(.8,r.w))*a,a);',
+    '  } else {',
+    '    vec3 o=vec3(0.,0.,.1); vec3 q=p; vec3 d=q-o; float L=length(d); vec3 n=d/(L+.001);',
+    '    float a; vec3 cc; float w=0.;',
+    '    if(k<.5){',
+    '      float u=(L-wr)*3.2; w=exp(-u*u)*ws*amp;',
+    '      q+=d*(.11*amp*b*(.55+.9*r.z))+n*.045*w+.014*amp*vec3(sin(t*.8+r.x*6.28),cos(t*.7+r.y*6.28),sin(t*.6+r.z*6.28));',
+    '    } else {',                                         // 火星：每一拍换一个出发点
+    '      q=ry(p,bi*2.4); d=q-o; n=normalize(d);',
+    '      q+=n*(.1+.5*r.z)*ph+vec3(0.,0.,.2*ph*(.4+r.w));',
+    '    }',
+    '    vec3 v=ry(q,yaw); vec3 nv=ry(n,yaw);',
+    '    float s=4./(4.-v.y);',
+    '    px=c+vec2(v.x,-v.z)*S*s;',
+    '    float rim=pow(1.-abs(nv.y),1.5);',
+    '    float fd=.55+.45*clamp(v.y*.5+.5,0.,1.);',
+    '    if(k<.5){',
+    '      float tw=.55+.45*sin(t*1.6+r.w*30.);',
+    '      sz=(1.3+r.z*2.)*(1.+.5*b+1.2*w)*dpr*(1.+S/(200.*dpr))*s;',
+    '      a=(.4+1.1*rim)*fd*tw*(.85+.55*b+.8*w);',
+    '      cc=mix(vec3(.8,.03,.2),vec3(1.,.22,.42),r.z)+vec3(0.,.34,.3)*rim*r.z+step(.988,r.w)*vec3(.8,.62,.66);',
+    '    } else {',
+    '      float f=max(0.,1.-ph/(.4+.4*r.x)); a=f*f*.9; sz=(3.+r.y*5.)*dpr*s; cc=vec3(1.,.6,.72);',
+    '    }',
+    '    cl=vec4(cc*a,a);',
+    '  }',
+    '  if(big>.5){sz*=4.;cl*=.065;}',                        // 第二遍：放大、压淡 → 辉光
+    '  col=cl; gl_PointSize=min(sz,60.);',
+    '  gl_Position=vec4(px.x/res.x*2.-1.,1.-px.y/res.y*2.,0.,1.);',
+    '}'
+  ].join('\n');
+  var FS = 'precision mediump float;varying vec4 col;void main(){float d=length(gl_PointCoord-.5)*2.;float a=1.-smoothstep(0.,1.,d);gl_FragColor=col*a*a;}';
+
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  function inside(x, y, z) { var a = x * x + 2.25 * y * y + z * z - 1; return a * a * a - x * x * z * z * z - .1125 * y * y * z * z * z <= 0; }
+  function rnd() { return Math.random(); }
+
+  function init() {
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+    gl.useProgram(pr);
+    ['res', 'c', 'S', 't', 'b', 'dpr', 'big', 'wr', 'ws', 'ph', 'bi', 'yaw', 'amp'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var data = new Float32Array(TOTAL * 8), i, j = 0;
+    function put(x, y, z, kind) { data.set([x, y, z, rnd(), rnd(), rnd(), rnd(), kind], j); j += 8; }
+    function surface(shell) {                          // 从心的中心向随机方向找到曲面，再取点
+      var u = rnd() * 2 - 1, th = rnd() * TAU, sq = Math.sqrt(1 - u * u), dx = sq * Math.cos(th), dy = sq * Math.sin(th), dz = u, lo = 0, hi = 2.2, m;
+      for (m = 0; m < 22; m++) { var mid = (lo + hi) / 2; if (inside(mid * dx, mid * dy, .1 + mid * dz)) lo = mid; else hi = mid; }
+      var rr = shell ? lo * (1 + .05 * Math.log(1 - rnd())) : lo * Math.pow(rnd(), .5);
+      return [rr * dx, rr * dy, .1 + rr * dz, lo, dx, dy, dz];
+    }
+    for (i = 0; i < N; i++) { var s = surface(i % 10 < 7); put(s[0], s[1], s[2], 0); }
+    for (i = 0; i < DUST; i++) put(0, 0, 0, 1);
+    for (i = 0; i < SPARK; i++) { var q = surface(true); put(q[0], q[1], q[2], 2); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    [['p', 3, 0], ['r', 4, 12], ['k', 1, 28]].forEach(function (a) {
+      var l = gl.getAttribLocation(pr, a[0]); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, a[1], gl.FLOAT, false, 32, a[2]);
+    });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
+    return true;
+  }
+  var ok = !!gl && init();
+
+  function build() {
+    var r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    var top = Math.min(290, Math.max(150, H * .3)), avail = H - top - (o.bottom || 80);
+    S = Math.max(40, Math.min(W * .32, avail * .4, 185));
+    cx = W / 2; cy = top + avail / 2 + .135 * S;
+    if (o.onLayout) o.onLayout(cx, cy - .15 * S, S);
+    if (ok) gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function render(el, b, yaw, amp) {
+    var ph = el % PER;
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform2f(U.c, cx * DPR, cy * DPR);
+    gl.uniform1f(U.S, S * DPR); gl.uniform1f(U.t, el); gl.uniform1f(U.b, b); gl.uniform1f(U.dpr, DPR);
+    gl.uniform1f(U.wr, ph / .55 * 2.2); gl.uniform1f(U.ws, Math.max(0, 1 - ph / .55));
+    gl.uniform1f(U.ph, ph); gl.uniform1f(U.bi, Math.floor(el / PER)); gl.uniform1f(U.yaw, yaw); gl.uniform1f(U.amp, amp);
+    gl.uniform1f(U.big, 0); gl.drawArrays(gl.POINTS, 0, TOTAL);
+    gl.uniform1f(U.big, 1); gl.drawArrays(gl.POINTS, 0, GLOW);
+    if (o.onBeat) o.onBeat(b);
+  }
+
+  function lite() {                                    // 无 WebGL 的退路：一颗发光的心 + 80 bpm 的跳动
+    var g = canvas.getContext('2d'); if (!g) return;
+    var k = S / 14; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+    g.shadowColor = 'rgba(255,50,100,.9)'; g.shadowBlur = S * .5; g.fillStyle = '#ff3d6e'; g.beginPath();
+    for (var i = 0; i <= 120; i++) {
+      var t = i / 120 * TAU, x = 16 * Math.pow(Math.sin(t), 3), y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      if (i) g.lineTo(cx + x * k, cy - .135 * S + (y - 2.5) * k); else g.moveTo(cx + x * k, cy - .135 * S + (y - 2.5) * k);
+    }
+    g.fill();
+    if (canvas.animate) canvas.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)', offset: .07 }, { transform: 'scale(.99)', offset: .2 }, { transform: 'scale(1.045)', offset: .43 }, { transform: 'scale(1)' }], { duration: PER * 1000, iterations: Infinity });
+  }
+
+  function env(x, a, d) { return x < 0 ? 0 : (1 - Math.exp(-x / a)) * Math.exp(-x / d); }
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(.05, (now - last) / 1000); last = now;
+    var el = (now - t0) / 1000, ph = el % PER, amp = rm ? .5 : 1;
+    extra *= Math.exp(-dt * 3); tilt += (tiltT - tilt) * Math.min(1, dt * 4);
+    var b = 1.7 * (env(ph, .018, .1) + .6 * env(ph - .3, .018, .11)) + extra;   // 「咚—咚」：快速弹起、慢慢回落
+    render(el, b, (rm ? 0 : Math.sin(el * .4) * .5) + tilt, amp);
+  }
+
+  window.addEventListener('resize', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { if (!running) return; build(); if (!ok) lite(); }, 150);
+  });
+  window.addEventListener('pointermove', function (e) { if (running) tiltT = (e.clientX / innerWidth - .5) * .6; });
+
+  return {
+    prepare: function () { return Promise.resolve(); },
+    start: function () {
+      if (running) return; running = true; build();
+      if (!ok) { lite(); return; }
+      t0 = last = performance.now(); raf = requestAnimationFrame(frame);
+    },
+    stop: function () { running = false; cancelAnimationFrame(raf); },
+    pulse: function () { extra = Math.min(1.3, extra + .8); }    // 点一下：多跳一下
+  };
+}
+
+
+  var FONT = '"Tuffy Kai","Kaiti TC","STKaiti","KaiTi","Noto Serif CJK SC",serif';
+  var stage = document.getElementById('stage');
+  var glyph = document.getElementById('glyph');
+  var heart = createHeart(document.getElementById('heart'), { bottom: 84,
+    onLayout: function (x, y, S) { glyph.style.left = x + 'px'; glyph.style.top = y + 'px'; glyph.style.fontSize = (S * .6) + 'px'; },
+    onBeat: function (b) { glyph.style.transform = 'translate(-50%,-50%) scale(' + (1 + .05 * b) + ')'; } });
+
+  var START = new Date('2026-05-11T13:01:01+08:00').getTime();   // 带时区，在哪儿打开都一样
+  var els = { d: document.getElementById('d'), h: document.getElementById('h'), m: document.getElementById('m'), s: document.getElementById('s') };
+  function tick() {
+    var s = Math.max(0, Math.floor((Date.now() - START) / 1000));
+    els.d.textContent = Math.floor(s / 86400); els.h.textContent = Math.floor(s % 86400 / 3600);
+    els.m.textContent = Math.floor(s % 3600 / 60); els.s.textContent = s % 60;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // 字体就绪 → 离屏画好心 → 再淡入（最多等 1.5 秒，不会卡在字体上）
+  var fontsReady = document.fonts && document.fonts.ready
+    ? Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
+  fontsReady.then(function () { return heart.prepare(); }).then(function () {
+    requestAnimationFrame(function () { stage.classList.add('on'); heart.start(); });
+  });
+
+  stage.addEventListener('pointerdown', function (e) { if (!e.target.closest('.seal')) heart.pulse(); });
+  document.addEventListener('visibilitychange', function () {   // 切到后台就停，回来再跑
+    if (document.hidden) heart.stop(); else if (stage.classList.contains('on')) heart.start();
+  });
+})();
+</script>
+</body>
+</html>

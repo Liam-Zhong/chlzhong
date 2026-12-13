@@ -1,0 +1,59 @@
+{{- define "main" -}}
+<article class="book{{ if .Params.flush }} flush{{ end }}">
+  <header class="book-head">
+    <h1 class="book-title">{{ .Title }}</h1>
+    {{- if and (not .Date.IsZero) (not (in (slice "/about/" "/contact/") .RelPermalink)) }}
+    <time class="book-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006 年 01 月 02 日" }}</time>
+    {{- end }}
+    <hr class="book-rule">
+  </header>
+
+  {{- if .Params.password }}
+  <form id="login-box" class="login-box">
+    <input type="password" id="pwd" class="login-input" placeholder="输入密码" aria-label="输入密码" required>
+    <button type="submit" class="login-btn">进入</button>
+  </form>
+
+  <div id="protected-content" class="book-body" hidden>{{ .Content }}</div>
+
+  <script type="module">
+    const form = document.getElementById("login-box");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (form.elements.pwd.value === {{ string .Params.password }}) {
+        document.getElementById("protected-content").hidden = false;
+        form.hidden = true;
+      } else {
+        alert("密码错误");
+      }
+    });
+  </script>
+  {{- else }}
+  <div class="book-body">{{ .Content }}</div>
+  {{- end }}
+
+  {{- if ne .Type "page" }}
+  <p class="book-end" aria-hidden="true">終</p>
+  {{- end }}
+
+  {{- $posts := where site.RegularPages "Type" "in" site.Params.mainSections }}
+  {{- if in $posts . }}
+  <nav class="book-turn" aria-label="文章导航">
+    {{- with $posts.Next . }}
+    <a href="{{ .RelPermalink }}">
+      <span class="turn-label">前篇</span>
+      <span class="turn-title">{{ .Title }}</span>
+    </a>
+    {{- end }}
+    {{- with $posts.Prev . }}
+    <a class="turn-next" href="{{ .RelPermalink }}">
+      <span class="turn-label">后篇</span>
+      <span class="turn-title">{{ .Title }}</span>
+    </a>
+    {{- end }}
+  </nav>
+  {{- end }}
+
+  {{- partial "mermaid.html" . }}
+</article>
+{{- end -}}

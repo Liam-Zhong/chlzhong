@@ -1,0 +1,67 @@
+{{- $result := false -}}
+{{- $base := resources.Get "images/og-base.png" -}}
+{{- $titleFont := resources.Get "fonts/GenYoMin2TW-SB.otf" -}}
+{{- $subFont := or (resources.Get "fonts/GenYoMin2TW-M.otf") $titleFont -}}
+
+{{- if and $base $titleFont -}}
+  {{- $raw := cond .IsHome site.Params.name .Title -}}
+  {{- $raw = replaceRE `[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]` "" $raw -}}
+  {{- $raw = replaceRE `\s+` " " $raw | strings.TrimSpace -}}
+
+  {{- $lines := slice -}}
+  {{- $cur := "" -}}
+  {{- $u := 0 -}}
+  {{- range strings.Split $raw "" -}}
+    {{- $cw := cond (gt (len .) 1) 2 1 -}}
+    {{- if gt (add $u $cw) 22 -}}
+      {{- if eq (len $lines) 2 -}}
+        {{- $lines = $lines | append (dict "text" (printf "%s…" (strings.TrimRight " " $cur)) "u" (add $u 2)) -}}
+        {{- $cur = "" -}}
+        {{- break -}}
+      {{- end -}}
+      {{- $lines = $lines | append (dict "text" (strings.TrimRight " " $cur) "u" $u) -}}
+      {{- $cur = strings.TrimLeft " " . -}}
+      {{- $u = cond (eq $cur "") 0 $cw -}}
+    {{- else -}}
+      {{- $cur = printf "%s%s" $cur . -}}
+      {{- $u = add $u $cw -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $cur -}}
+    {{- $lines = $lines | append (dict "text" $cur "u" $u) -}}
+  {{- end -}}
+
+  {{- $n := len $lines -}}
+  {{- $size := cond (eq $n 1) 72 (cond (eq $n 2) 58 50) -}}
+  {{- $step := add $size 24 -}}
+  {{- $startY := cond (eq $n 1) 248 (cond (eq $n 2) 216 186) -}}
+
+  {{- $img := $base -}}
+  {{- range $i, $line := $lines -}}
+    {{- $x := div (sub 1200 (div (mul $line.u $size) 2)) 2 -}}
+    {{- $img = $img.Filter (images.Text $line.text (dict
+      "color" "#2e2822"
+      "size" $size
+      "x" (math.Max $x 80)
+      "y" (add $startY (mul $i $step))
+      "font" $titleFont
+    )) -}}
+  {{- end -}}
+
+  {{- $sub := cond .IsHome site.Params.bio site.Params.name -}}
+  {{- $subU := 0 -}}
+  {{- range strings.Split $sub "" -}}
+    {{- $subU = add $subU (cond (gt (len .) 1) 2 1) -}}
+  {{- end -}}
+  {{- $subSize := 30 -}}
+  {{- $img = $img.Filter (images.Text $sub (dict
+    "color" "#85796c"
+    "size" $subSize
+    "x" (div (sub 1200 (div (mul $subU $subSize) 2)) 2)
+    "y" (add $startY (add (mul $n $step) 14))
+    "font" $subFont
+  )) -}}
+
+  {{- $result = $img.Process "jpg q85" -}}
+{{- end -}}
+{{- return $result -}}

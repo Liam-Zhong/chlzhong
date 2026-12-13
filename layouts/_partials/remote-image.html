@@ -1,0 +1,13 @@
+{{- $result := false -}}
+{{- $opts := dict
+  "headers" (dict "User-Agent" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36")
+  "timeout" "10s"
+-}}
+{{- with try (resources.GetRemote . $opts) -}}
+  {{- with .Err -}}
+    {{- warnf "remote-image: %v" . -}}
+  {{- else -}}
+    {{- $result = .Value -}}
+  {{- end -}}
+{{- end -}}
+{{- return $result -}}

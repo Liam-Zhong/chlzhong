@@ -1,0 +1,33 @@
+{{- $posts := slice -}}
+{{- range where (cond .IsHome site .).RegularPages "Section" "post" -}}
+  {{- if and (ne .Date.Year 2019) (not .Params.password) (not (findRE `\p{Han}` .File.BaseFileName)) -}}
+    {{- $posts = $posts | append . -}}
+  {{- end -}}
+{{- end -}}
+
+{{- printf `<?xml version="1.0" encoding="utf-8"?>` | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>{{ site.Title | transform.XMLEscape }}{{ if ne .Title site.Title }} | {{ .Title | transform.XMLEscape }}{{ end }}</title>
+    <link>{{ .Permalink }}</link>
+    {{- with .OutputFormats.Get "rss" }}
+    <atom:link href="{{ .Permalink }}" rel="self" type="{{ .MediaType.Type }}" />
+    {{- end }}
+    <description>{{ site.Params.description | transform.XMLEscape }}</description>
+    <generator>Hugo {{ hugo.Version }}</generator>
+    <language>{{ site.Language.Locale }}</language>
+    {{- with $posts }}
+    <lastBuildDate>{{ (index . 0).Date.UTC.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</lastBuildDate>
+    {{- end }}
+    {{- range $posts }}
+    <item>
+      <title>{{ .Title | transform.XMLEscape }}</title>
+      <link>{{ .Permalink }}</link>
+      <pubDate>{{ .Date.UTC.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</pubDate>
+      <guid isPermaLink="true">{{ .Permalink }}</guid>
+      <description>{{ or .Description .Summary | plainify | htmlUnescape | transform.XMLEscape }}</description>
+      <content:encoded>{{ .Content | transform.XMLEscape | safeHTML }}</content:encoded>
+    </item>
+    {{- end }}
+  </channel>
+</rss>

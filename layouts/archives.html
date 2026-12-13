@@ -1,0 +1,33 @@
+{{- define "main" -}}
+<article class="book">
+  <header class="book-head">
+    <h1 class="book-title">{{ .Title }}</h1>
+    <hr class="book-rule">
+  </header>
+
+  {{- with .Content }}
+  <div class="book-body">{{ . }}</div>
+  {{- end }}
+
+  <div class="toc">
+    {{- range (where site.RegularPages "Section" "post").GroupByDate "2006" }}
+      {{- if ge .Key "2019" }}
+    <section class="toc-year">
+      <h2 class="toc-year-title">{{ partial "cn-number.html" .Key }} 年</h2>
+      <ol>
+        {{- range .Pages }}
+        <li>
+          <a class="toc-row" href="{{ .RelPermalink }}">
+            <span class="toc-title">{{ .Title }}</span>
+            <span class="toc-leader" aria-hidden="true"></span>
+            <time class="toc-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "01-02" }}</time>
+          </a>
+        </li>
+        {{- end }}
+      </ol>
+    </section>
+      {{- end }}
+    {{- end }}
+  </div>
+</article>
+{{- end -}}

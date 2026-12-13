@@ -1,0 +1,46 @@
+baseURL = "https://chlzhong.org/"
+title = "承霖"
+defaultContentLanguage = "zh-tw"
+locale = "zh-TW"
+disableKinds = ["taxonomy", "term"]
+
+[params]
+  author = "钟承霖"
+  name = "承霖"
+  bio = "豆老师最美"
+  bioUrl = "https://chlzhong.org/post/poems-for-dollyaa/"
+  description = "chlzhong.org 是承霖的个人博客网站，这里有承霖对学习、旅行、日常的观察和记录。"
+  mainSections = ["post"]
+  omdbApiKey = "7a5d2393"
+
+[markup.goldmark.renderer]
+  unsafe = true
+
+[markup.goldmark.parser]
+  wrapStandAloneImageWithinParagraph = false
+
+[markup.goldmark.parser.attribute]
+  block = true
+
+[markup.highlight]
+  style = "monokai"
+  lineNos = true
+  noClasses = true
+
+[[menus.main]]
+  name = "關於"
+  pageRef = "/about"
+  weight = 10
+
+[[menus.main]]
+  name = "通信"
+  pageRef = "/contact"
+  weight = 20
+
+[[menus.main]]
+  name = "目次"
+  pageRef = "/archives"
+  weight = 30
+
+[minify]
+  minifyOutput = true
