@@ -1060,6 +1060,7 @@
         </button>
       </div>
       <div class="action-group">
+        <button type="button" class="btn" id="btn-sound" aria-pressed="true" title="Toggle sound effects" aria-label="Turn sound off">Sound on</button>
         <button type="button" class="btn" id="btn-guide" aria-haspopup="dialog" aria-controls="guide-modal" title="Evolution Guide (G)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -1210,6 +1211,7 @@
       const btnUndo = document.getElementById("btn-undo");
       const undoCountEl = document.getElementById("undo-count");
       const btnGuide = document.getElementById("btn-guide");
+      const btnSound = document.getElementById("btn-sound");
       const btnGuideClose = document.getElementById("btn-guide-close");
       const guideModal = document.getElementById("guide-modal");
       const guideGridEl = document.getElementById("guide-grid");
@@ -1250,11 +1252,78 @@
         });
       }
 
-      function haptic(ms = 8) {
+      function haptic(pattern = 8) {
         try {
-          if (navigator.vibrate) navigator.vibrate(ms);
+          if ("vibrate" in navigator) navigator.vibrate(pattern);
         } catch {}
       }
+
+      // Subtle, synthesized game sounds; AudioContext starts only after user input.
+      const SOUND_KEY = "notion2048_sound_v1";
+      let soundEnabled = storageGet(SOUND_KEY) !== "off";
+      let audioCtx = null;
+      function updateSoundButton() {
+        btnSound.textContent = soundEnabled ? "Sound on" : "Sound off";
+        btnSound.setAttribute("aria-pressed", String(soundEnabled));
+        btnSound.setAttribute("aria-label", soundEnabled ? "Turn sound off" : "Turn sound on");
+      }
+      function initAudio() {
+        if (!soundEnabled) return;
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          if (!audioCtx) audioCtx = new AudioContext();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+        } catch {}
+      }
+      function tone(freq, duration = 0.11, volume = 0.045, type = "sine", delay = 0) {
+        if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+        const start = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2600, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+      function playGameSound(kind) {
+        if (!soundEnabled) return;
+        initAudio();
+        if (kind === "move") tone(235, 0.055, 0.018, "triangle");
+        if (kind === "merge") {
+          tone(440, 0.13, 0.035, "triangle");
+          tone(660, 0.17, 0.025, "sine", 0.035);
+        }
+        if (kind === "unlock") {
+          tone(523.25, 0.2, 0.035, "sine");
+          tone(659.25, 0.22, 0.03, "sine", 0.09);
+          tone(783.99, 0.28, 0.028, "sine", 0.18);
+        }
+        if (kind === "victory") {
+          tone(523.25, 0.42, 0.035, "sine");
+          tone(659.25, 0.48, 0.03, "sine", 0.04);
+          tone(783.99, 0.52, 0.028, "sine", 0.08);
+          tone(1046.5, 0.6, 0.025, "sine", 0.14);
+        }
+      }
+      btnSound.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        storageSet(SOUND_KEY, soundEnabled ? "on" : "off");
+        updateSoundButton();
+        if (soundEnabled) initAudio();
+      });
+      updateSoundButton();
+      window.addEventListener("pointerdown", initAudio, { once: true, capture: true });
+      window.addEventListener("keydown", initAudio, { once: true, capture: true });
 
       /* =======================================================================
          5. ARTWORK & PERSISTENT TILE DOM FACTORY (SVG <use> or Custom Image)
@@ -1701,7 +1770,20 @@
           gameOver = true;
         }
 
-        if (gained > 0) haptic(8);
+        if (gained > 0) {
+          if (won && !snapshot.won) {
+            playGameSound("victory");
+            haptic([15, 35, 25, 35, 40]);
+          } else if (newlyUnlocked) {
+            playGameSound("unlock");
+            haptic([10, 30, 15]);
+          } else {
+            playGameSound("merge");
+            haptic(8);
+          }
+        } else {
+          playGameSound("move");
+        }
 
         renderBoard(false);
         updateHud(gained);
