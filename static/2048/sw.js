@@ -1,7 +1,7 @@
 // 修改图标或清单后，把版本号 +1
-const CACHE = "notion2048-v1";
+const CACHE = "notion2048-v2";
 const CORE = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
-  "./icon-maskable-512.png", "./apple-touch-icon.png"];
+  "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.ico"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
