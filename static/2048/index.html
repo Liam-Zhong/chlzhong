@@ -6,6 +6,15 @@
   <meta name="theme-color" content="#f8f1e3" />
   <title>2048 · Notion Faces</title>
 
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="2048 Faces" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
   <!-- Prevent dark-mode flash before first paint (synced with blog's localStorage 'dark') -->
   <script>
     (function () {
@@ -89,10 +98,15 @@
       --ui-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
       /* Layout geometry */
-      --board-size: min(calc(100vw - 28px), calc(100dvh - 210px), 440px);
+      --board-size: min(calc(100vw - 28px), calc(100vh - 210px), 440px);
       --gap: clamp(6px, 1.8vw, 10px);
       --radius-board: 16px;
       --radius-tile: 11px;
+    }
+
+    /* 旧版 Safari 不支持 dvh 时沿用上面的 vh */
+    @supports (height: 100dvh) {
+      :root { --board-size: min(calc(100vw - 28px), calc(100dvh - 210px), 440px); }
     }
 
     html.dark {
@@ -133,6 +147,9 @@
       font-family: var(--latin), var(--zh);
       line-height: 1.5;
       overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      -webkit-touch-callout: none;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       -webkit-user-select: none;
@@ -600,6 +617,7 @@
     .modal-sheet {
       width: 100%;
       max-width: 460px;
+      max-height: min(82vh, 620px);
       max-height: min(82dvh, 620px);
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -1178,12 +1196,13 @@
 
       btnTheme.addEventListener("click", () => {
         setDark(!document.documentElement.classList.contains("dark"), true);
+        playSound("tap");
       });
 
-      if (darkMedia && darkMedia.addEventListener) {
-        darkMedia.addEventListener("change", (e) => {
-          setDark(e.matches, true);
-        });
+      if (darkMedia) {
+        const onScheme = (e) => setDark(e.matches, true);
+        if (darkMedia.addEventListener) darkMedia.addEventListener("change", onScheme);
+        else if (darkMedia.addListener) darkMedia.addListener(onScheme);
       }
 
       // Preload custom images when enabled
@@ -1258,72 +1277,198 @@
         } catch {}
       }
 
-      // Subtle, synthesized game sounds; AudioContext starts only after user input.
+      /* =======================================================================
+         SOUND: 纸张 · 墨水 · 木琴（全部用 Web Audio 实时合成）
+      ======================================================================= */
       const SOUND_KEY = "notion2048_sound_v1";
       let soundEnabled = storageGet(SOUND_KEY) !== "off";
       let audioCtx = null;
+      let master = null;
+      let noiseBuffer = null;
+      let lastBlocked = 0;
+
+      // iOS 17+：与背景音乐混音，并遵循静音开关
+      try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch {}
+
       function updateSoundButton() {
         btnSound.textContent = soundEnabled ? "Sound on" : "Sound off";
         btnSound.setAttribute("aria-pressed", String(soundEnabled));
         btnSound.setAttribute("aria-label", soundEnabled ? "Turn sound off" : "Turn sound on");
       }
+
       function initAudio() {
         if (!soundEnabled) return;
         try {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContext) return;
-          if (!audioCtx) audioCtx = new AudioContext();
-          if (audioCtx.state === "suspended") audioCtx.resume();
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx || audioCtx.state === "closed") {
+            audioCtx = new Ctx();
+            const comp = audioCtx.createDynamicsCompressor();
+            comp.threshold.value = -18;
+            comp.ratio.value = 4;
+            comp.connect(audioCtx.destination);
+            master = audioCtx.createGain();
+            master.gain.value = 0.9;
+            master.connect(comp);
+            noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          }
+          // "suspended" 或 Safari 来电/切后台后的 "interrupted"
+          if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
         } catch {}
       }
-      function tone(freq, duration = 0.11, volume = 0.045, type = "sine", delay = 0) {
-        if (!soundEnabled || !audioCtx || audioCtx.state !== "running") return;
-        const start = audioCtx.currentTime + delay;
+
+      function output(pan) {
+        if (!pan || !audioCtx.createStereoPanner) return master;
+        const p = audioCtx.createStereoPanner();
+        p.pan.value = pan;
+        p.connect(master);
+        return p;
+      }
+
+      function envelope(t, dur, vol, attack, pan) {
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        g.connect(output(pan));
+        return g;
+      }
+
+      // 音高可滑动的单音
+      function tone(t, freq, dur, vol, { type = "sine", to = 0, attack = 0.006, pan = 0 } = {}) {
         const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        const filter = audioCtx.createBiquadFilter();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, start);
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(2600, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(start);
-        osc.stop(start + duration + 0.02);
+        osc.frequency.setValueAtTime(freq, t);
+        if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+        osc.connect(envelope(t, dur, vol, attack, pan));
+        osc.start(t);
+        osc.stop(t + dur + 0.03);
       }
-      function playGameSound(kind) {
-        if (!soundEnabled) return;
-        initAudio();
-        if (kind === "move") tone(235, 0.055, 0.018, "triangle");
-        if (kind === "merge") {
-          tone(440, 0.13, 0.035, "triangle");
-          tone(660, 0.17, 0.025, "sine", 0.035);
-        }
-        if (kind === "unlock") {
-          tone(523.25, 0.2, 0.035, "sine");
-          tone(659.25, 0.22, 0.03, "sine", 0.09);
-          tone(783.99, 0.28, 0.028, "sine", 0.18);
-        }
-        if (kind === "victory") {
-          tone(523.25, 0.42, 0.035, "sine");
-          tone(659.25, 0.48, 0.03, "sine", 0.04);
-          tone(783.99, 0.52, 0.028, "sine", 0.08);
-          tone(1046.5, 0.6, 0.025, "sine", 0.14);
-        }
+
+      // 滤波噪声：纸张摩擦、铅笔、敲击瞬态
+      function noise(t, dur, vol, from, to = from, { q = 1, attack = 0.008, pan = 0 } = {}) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const f = audioCtx.createBiquadFilter();
+        f.type = "bandpass";
+        f.Q.value = q;
+        f.frequency.setValueAtTime(from, t);
+        f.frequency.exponentialRampToValueAtTime(to, t + dur);
+        src.connect(f);
+        f.connect(envelope(t, dur, vol, attack, pan));
+        src.start(t, Math.random() * 0.5);
+        src.stop(t + dur + 0.03);
       }
+
+      // 木琴 / 拇指琴：基音 + 快速衰减的泛音 + 敲击声
+      function mallet(t, freq, vol = 0.09, dur = 0.32, pan = 0) {
+        tone(t, freq, dur, vol, { pan });
+        tone(t, freq * 3.93, dur * 0.28, vol * 0.22, { pan });
+        noise(t, 0.018, vol * 0.5, 2400, 1600, { attack: 0.002, pan });
+      }
+
+      // C 大调五声音阶：数字越大音越高，任意叠加都和谐
+      const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const noteFor = (value) => SCALE[Math.min(SCALE.length - 1, Math.max(0, Math.log2(value) - 1))];
+
+      // 每个头像首次解锁时的专属动机
+      const SIGNATURES = {
+        8(t)    { [784, 988, 1175].forEach((f, i) => mallet(t + i * 0.07, f, 0.05, 0.25)); },            // 花开
+        16(t)   { tone(t, 220, 0.22, 0.09, { type: "triangle", to: 660 });                               // 小丑弹簧
+                  tone(t + 0.22, 620, 0.2, 0.06, { to: 310 }); },
+        32(t)   { [0, 0.11, 0.2].forEach((d) => tone(t + d, 150, 0.14, 0.14, { to: 70 })); },            // 头带战鼓
+        64(t)   { tone(t, 330, 0.34, 0.04, { type: "sawtooth", to: 494, attack: 0.04 });                 // 派对吹卷
+                  noise(t, 0.34, 0.03, 900, 2600); },
+        128(t)  { [0, 0.07, 0.14].forEach((d) => noise(t + d, 0.06, 0.09, 3200, 4200, { q: 2 }));        // 铅笔沙沙，灵光一闪
+                  mallet(t + 0.24, 1568, 0.06, 0.6); },
+        256(t)  { [0, 0.1, 0.2].forEach((d, i) => tone(t + d, 392 + i * 130, 0.08, 0.08, { to: 784 + i * 200 })); }, // 兔子蹦跳
+        512(t)  { [587, 659, 880, 784].forEach((f, i) => tone(t + i * 0.09, f, 0.16, 0.06, { type: "triangle" })); }, // 头巾异域小调
+        1024(t) { [0, 0.12, 0.25, 0.4].forEach((d, i) => tone(t + d, 180 + i * 25, 0.11, 0.09, { to: 420 + i * 40 })); }, // 烟斗吐泡
+        2048()  {}
+      };
+
+      const PAN = { left: -0.45, right: 0.45, up: 0, down: 0 };
+
+      function slide(t, direction, vol = 0.07) {
+        const rise = direction === "up" || direction === "right";
+        const jitter = 0.9 + Math.random() * 0.2;
+        noise(t, 0.11, vol, (rise ? 900 : 2100) * jitter, (rise ? 2100 : 900) * jitter,
+          { q: 0.8, attack: 0.025, pan: PAN[direction] || 0 });
+      }
+
+      const SOUNDS = {
+        turn(t, { direction, merged, spawned, unlocked, victory, over }) {
+          slide(t, direction, merged.length ? 0.04 : 0.075);
+          // 同一步多次合并时，从低到高依次弹出
+          merged.slice().sort((a, b) => a - b).forEach((v, i) => {
+            const at = t + 0.075 + i * 0.065;
+            tone(at, 160, 0.07, 0.07, { to: 90 });
+            mallet(at, noteFor(v), 0.1, 0.28 + Math.log2(v) * 0.025, PAN[direction] * 0.5);
+          });
+          // 墨滴：新方块落下，4 比 2 略低沉
+          if (spawned) tone(t + 0.13, spawned === 4 ? 620 : 880, 0.07, 0.022, { to: spawned === 4 ? 930 : 1320 });
+          if (victory) SOUNDS.victory(t + 0.2);
+          else if (unlocked && SIGNATURES[unlocked]) SIGNATURES[unlocked](t + 0.26);
+          if (over) SOUNDS.over(t + 0.35);
+        },
+        blocked(t, { direction }) {
+          if (t - lastBlocked < 0.18) return;
+          lastBlocked = t;
+          tone(t, 130, 0.09, 0.09, { to: 85, pan: PAN[direction] });
+          noise(t, 0.04, 0.03, 420);
+        },
+        victory(t) {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => mallet(t + i * 0.11, f, 0.09, 0.6));
+          [523.25, 659.25, 783.99, 1046.5].forEach((f) => tone(t + 0.5, f, 1.3, 0.035, { attack: 0.05 }));
+          [2093, 2637, 3136, 2349, 4186].forEach((f, i) => tone(t + 0.6 + i * 0.12, f, 0.3, 0.015));
+        },
+        over(t) {
+          [440, 329.63, 261.63].forEach((f, i) => mallet(t + i * 0.22, f, 0.07, 0.5));
+          noise(t + 0.6, 0.5, 0.03, 1400, 300);
+        },
+        undo(t) {
+          noise(t, 0.14, 0.06, 700, 2400, { attack: 0.1 });
+          mallet(t + 0.05, 523.25, 0.05, 0.16);
+          mallet(t + 0.12, 392, 0.05, 0.2);
+        },
+        newGame(t) {
+          [0, 0.05, 0.1].forEach((d) => noise(t + d, 0.09, 0.055, 2600, 900, { q: 0.7 }));
+          mallet(t + 0.18, 392, 0.06);
+          mallet(t + 0.27, 523.25, 0.06);
+        },
+        tap(t)   { noise(t, 0.025, 0.09, 2800, 2200, { q: 2, attack: 0.002 }); tone(t, 700, 0.04, 0.025); },
+        open(t)  { noise(t, 0.16, 0.05, 600, 2400, { attack: 0.05 }); mallet(t + 0.06, 659.25, 0.035, 0.18); },
+        close(t) { noise(t, 0.14, 0.045, 2200, 600, { attack: 0.03 }); }
+      };
+
+      function playSound(kind, detail = {}) {
+        // audioCtx 只在用户手势中创建，首屏自动开局时保持安静
+        if (!soundEnabled || !audioCtx) return;
+        const requested = Date.now();
+        const run = () => {
+          if (!soundEnabled || Date.now() - requested > 300) return;
+          try { SOUNDS[kind](audioCtx.currentTime + 0.005, detail); } catch {}
+        };
+        if (audioCtx.state === "running") run();
+        else audioCtx.resume().then(run).catch(() => {});
+      }
+
       btnSound.addEventListener("click", () => {
         soundEnabled = !soundEnabled;
         storageSet(SOUND_KEY, soundEnabled ? "on" : "off");
         updateSoundButton();
-        if (soundEnabled) initAudio();
+        if (soundEnabled) {
+          initAudio();
+          playSound("tap");
+        }
       });
       updateSoundButton();
-      window.addEventListener("pointerdown", initAudio, { once: true, capture: true });
-      window.addEventListener("keydown", initAudio, { once: true, capture: true });
+      // iOS 以 touchend / click 作为解锁手势；持续监听以便中断后恢复
+      ["pointerup", "touchend", "keydown", "click"].forEach((type) =>
+        window.addEventListener(type, initAudio, { capture: true, passive: true })
+      );
 
       /* =======================================================================
          5. ARTWORK & PERSISTENT TILE DOM FACTORY (SVG <use> or Custom Image)
@@ -1617,6 +1762,7 @@
 
       function toggleGuide(open) {
         guideOpen = typeof open === "boolean" ? open : !guideOpen;
+        playSound(guideOpen ? "open" : "close");
         if (guideOpen) updateGuideModal();
         guideModal.classList.toggle("open", guideOpen);
         guideModal.setAttribute("aria-hidden", String(!guideOpen));
@@ -1699,6 +1845,7 @@
         let moved = false;
         let gained = 0;
         let newlyUnlocked = 0;
+        const mergedValues = [];
 
         for (let ri = 0; ri < GRID_SIZE; ri++) {
           const r = rows[ri];
@@ -1742,6 +1889,7 @@
               grid[r][c] = null;
               grid[nxtR][nxtC] = merged;
               gained += newVal;
+              mergedValues.push(newVal);
               if (TILE_META[newVal] && !unlockedTiers.has(newVal)) {
                 unlockedTiers.add(newVal);
                 newlyUnlocked = newVal;
@@ -1758,32 +1906,33 @@
           }
         }
 
-        if (!moved) return;
+        if (!moved) {
+          playSound("blocked", { direction });
+          return;
+        }
 
         undoStack.push(snapshot);
         if (undoStack.length > MAX_UNDO) undoStack.shift();
 
         score += gained;
-        spawnRandomTile();
+        const spawned = spawnRandomTile();
 
         if (!hasMovesLeft()) {
           gameOver = true;
         }
 
-        if (gained > 0) {
-          if (won && !snapshot.won) {
-            playGameSound("victory");
-            haptic([15, 35, 25, 35, 40]);
-          } else if (newlyUnlocked) {
-            playGameSound("unlock");
-            haptic([10, 30, 15]);
-          } else {
-            playGameSound("merge");
-            haptic(8);
-          }
-        } else {
-          playGameSound("move");
-        }
+        const isVictory = won && !snapshot.won;
+        playSound("turn", {
+          direction,
+          merged: mergedValues,
+          spawned: spawned && spawned.value,
+          unlocked: newlyUnlocked,
+          victory: isVictory,
+          over: gameOver
+        });
+        if (isVictory) haptic([15, 35, 25, 35, 40]);
+        else if (newlyUnlocked) haptic([10, 30, 15]);
+        else if (gained > 0) haptic(8);
 
         renderBoard(false);
         updateHud(gained);
@@ -1817,6 +1966,7 @@
         updateHud(0);
         if (guideOpen) updateGuideModal();
         saveGameState();
+        playSound("newGame");
         announce("New game started.");
       }
 
@@ -1834,6 +1984,7 @@
         updateHud(0);
         if (guideOpen) updateGuideModal();
         saveGameState();
+        playSound("undo");
         announce(`Move undone. Score ${score}.`);
       }
 
@@ -1847,6 +1998,7 @@
       btnOverUndo.addEventListener("click", undoMove);
       btnKeep.addEventListener("click", () => {
         keepPlaying = true;
+        playSound("tap");
         updateHud(0);
         saveGameState();
       });
@@ -1955,6 +2107,13 @@
       /* =======================================================================
          11. BOOTSTRAP
       ======================================================================= */
+      // PWA：仅在 https / localhost 下注册，作用域限定在本目录
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        });
+      }
+
       initGuideGrid();
       if (loadGameState()) {
         renderBoard(true);
