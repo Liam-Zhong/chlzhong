@@ -757,6 +757,36 @@
       text-align: center;
     }
 
+    .modal-backdrop { -webkit-user-select: none; user-select: none; }
+    .cheat-slot { border: 0; background: transparent; cursor: default; touch-action: manipulation; }
+    .tier-strip { display: none; }
+
+    /* 手机竖屏且高度充足：放大层级，并用进化条填充留白 */
+    @media (max-width: 600px) and (min-height: 740px) {
+      :root { --board-size: min(calc(100vw - 24px), calc(100dvh - 400px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
+      .app { gap: 18px; }
+      .header { flex-direction: column; align-items: stretch; gap: 14px; }
+      .game-title { font-size: 2.1rem; }
+      .game-subtitle { font-size: 0.95rem; }
+      .scores > .score-pill { flex: 1; padding: 9px; }
+      .score-val { font-size: 1.45rem; }
+      .btn { min-height: 52px; font-size: 0.95rem; border-radius: 14px; }
+      .btn-icon { min-width: 52px; }
+      .tile-badge { font-size: 0.78rem; }
+      .tier-strip {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--panel);
+        cursor: pointer;
+      }
+      .tier-dot { aspect-ratio: 1; border-radius: 12px; background: var(--tile-bg); display: grid; place-items: center; }
+      .tier-dot.locked { opacity: 0.3; filter: grayscale(1); }
+    }
+
     /* =========================================================================
        9. REDUCED MOTION ACCESSIBILITY
     ========================================================================= */
@@ -1063,7 +1093,7 @@
       <!-- WIN OVERLAY -->
       <div class="overlay" id="overlay-win" role="dialog" aria-modal="false" aria-labelledby="win-title">
         <h2 class="overlay-title" id="win-title">2048 Reached!</h2>
-        <p class="overlay-desc">You unlocked the Crowned Master Notion Face. Continue playing for a higher score?</p>
+        <p class="overlay-desc">A new round is unlocked. Continue playing for a higher score?</p>
         <div class="overlay-actions">
           <button type="button" class="btn btn-primary" id="btn-keep">Keep Playing</button>
           <button type="button" class="btn" id="btn-win-new">New Game</button>
@@ -1110,6 +1140,8 @@
         </button>
       </div>
     </nav>
+
+    <button type="button" class="tier-strip" id="tier-strip" aria-label="Open evolution guide"></button>
 
     <p class="shortcut-hint">Arrows / WASD / HJKL to move · G guide · R restart</p>
     <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
@@ -1281,6 +1313,19 @@
       let undoMovesLeft = 0; // 0 = 未触发；刻意不持久化
       let tapCount = 0;
       let lastTap = 0;
+      let cheated = false; // 作弊局不计入最高分
+      const tierStrip = document.getElementById("tier-strip");
+
+      // 连续点击 5 次（相邻间隔 ≤ 600ms）才触发
+      function onSecretTaps(el, action) {
+        el.addEventListener("click", (e) => {
+          tapCount = e.timeStamp - lastTap <= TAP_GAP_MS && lastTap ? tapCount + 1 : 1;
+          lastTap = e.timeStamp;
+          if (tapCount < UNDO_TAPS) return;
+          tapCount = 0;
+          action();
+        });
+      }
 
       function createEmptyGrid() {
         return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
@@ -1678,7 +1723,8 @@
           keepPlaying,
           gameOver,
           unlocked: Array.from(unlockedTiers),
-          undoStack
+          undoStack,
+          cheated
         };
         storageSet(STATE_KEY, JSON.stringify(payload));
         storageSet(BEST_KEY, String(bestScore));
@@ -1698,7 +1744,8 @@
           gameOver = Boolean(data.gameOver);
           unlockedTiers = new Set(Array.isArray(data.unlocked) ? data.unlocked : []);
           undoStack = Array.isArray(data.undoStack) ? data.undoStack.slice(-MAX_UNDO) : [];
-          if (score > bestScore) bestScore = score;
+          cheated = Boolean(data.cheated);
+          if (!cheated && score > bestScore) bestScore = score;
           return true;
         } catch {
           return false;
@@ -1709,8 +1756,10 @@
          8. UI & EVOLUTION GUIDE UPDATES
       ======================================================================= */
       function updateHud(delta = 0) {
+        TIERS.forEach((t, i) => tierStrip.children[i]?.classList.toggle("locked", !unlockedTiers.has(t)));
+        document.getElementById("win-title").textContent = `${Math.max(2048, ...grid.flat().map((t) => t?.value || 0))} Reached!`;
         scoreEl.textContent = score;
-        if (score > bestScore) bestScore = score;
+        if (!cheated && score > bestScore) bestScore = score;
         bestScoreEl.textContent = bestScore;
 
         if (delta > 0) {
@@ -1761,6 +1810,23 @@
           frag.appendChild(card);
         });
         guideGridEl.appendChild(frag);
+
+        TIERS.forEach((tier) => {
+          const dot = document.createElement("span");
+          dot.className = "tier-dot";
+          dot.style.setProperty("--tile-bg", getMeta(tier).bg);
+          dot.appendChild(buildArtNode(tier));
+          tierStrip.appendChild(dot);
+        });
+        tierStrip.addEventListener("click", () => toggleGuide(true));
+
+        const slot = document.createElement("button");
+        slot.type = "button";
+        slot.className = "cheat-slot";
+        slot.tabIndex = -1;
+        slot.setAttribute("aria-hidden", "true");
+        onSecretTaps(slot, fillCheatBoard);
+        guideGridEl.appendChild(slot);
       }
 
       function updateGuideModal() {
@@ -1775,7 +1841,7 @@
         guideProgressEl.textContent = `Unlocked ${count} / ${TIERS.length}`;
 
         const cards = guideGridEl.children;
-        for (let i = 0; i < cards.length; i++) {
+        for (let i = 0; i < TIERS.length; i++) {
           const card = cards[i];
           const tier = Number(card.dataset.tier);
           const isUnlocked = unlockedTiers.has(tier);
@@ -1919,6 +1985,7 @@
                 newlyUnlocked = newVal;
               }
               if (newVal === 2048 && !won) won = true;
+              if (newVal === 8192) { won = true; keepPlaying = false; }
               moved = true;
             } else if (curR !== r || curC !== c) {
               grid[r][c] = null;
@@ -1946,7 +2013,7 @@
           gameOver = true;
         }
 
-        const isVictory = won && !snapshot.won;
+        const isVictory = won && !keepPlaying && (!snapshot.won || snapshot.keepPlaying);
         playSound("turn", {
           direction,
           merged: mergedValues,
@@ -1985,6 +2052,7 @@
         undoStack = [];
         undoMovesLeft = 0;
         tapCount = 0;
+        cheated = false;
 
         spawnRandomTile();
         spawnRandomTile();
@@ -1995,6 +2063,27 @@
         saveGameState();
         playSound("newGame");
         announce("New game started.");
+      }
+
+      // 隐藏作弊：4096→2 依次铺开，末行补四个 2；上滑、右滑即可一路合到 8192
+      function fillCheatBoard() {
+        const values = [4096, 2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 2, 2, 2, 2];
+        grid = createEmptyGrid();
+        values.forEach((value, i) => {
+          const row = Math.floor(i / GRID_SIZE), col = i % GRID_SIZE;
+          grid[row][col] = { id: nextTileId++, value, row, col, isNew: true, mergedFrom: null };
+        });
+        TIERS.forEach((t) => unlockedTiers.add(t));
+        cheated = true;
+        won = true;
+        keepPlaying = true;
+        gameOver = false;
+        undoStack = [];
+        toggleGuide(false);
+        renderBoard(true);
+        updateHud(0);
+        saveGameState();
+        haptic([10, 30, 10]);
       }
 
       function undoMove() {
@@ -2018,11 +2107,7 @@
       /* =======================================================================
          10. BUTTON, KEYBOARD & CRISP TOUCH SWIPE LISTENERS
       ======================================================================= */
-      document.getElementById("secret-title").addEventListener("click", (e) => {
-        tapCount = e.timeStamp - lastTap <= TAP_GAP_MS ? tapCount + 1 : 1;
-        lastTap = e.timeStamp;
-        if (tapCount < UNDO_TAPS) return;
-        tapCount = 0;
+      onSecretTaps(document.getElementById("secret-title"), () => {
         undoMovesLeft = UNDO_MOVES;
         updateHud(0);
         playSound("tap");
