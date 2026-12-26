@@ -13,22 +13,25 @@ html{background:var(--bg) radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--ink);
  padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));font-family:system-ui,sans-serif;
  user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none;
- --u:min(calc((100vw - 24px)/12),calc((100dvh - 220px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/17.4),40px)}
+ --u:min(calc((100vw - 24px)/12),calc((100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/19),40px)}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 h1{margin:0;display:flex;gap:6px;font:900 1.6rem "Songti SC",serif;color:#2b1e16}
 h1 span{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c);border-bottom:4px solid #0003;rotate:var(--r)}
 p{margin:0;font-size:.85rem;font-weight:600;opacity:.75}
-#board{position:relative;width:calc(var(--u)*12);height:calc(var(--u)*14)}
+#board{--lift:calc(var(--u)*.16);position:relative;width:calc(var(--u)*12);height:calc(var(--u)*14);margin-top:calc(var(--u)*1.5)}
 .t{width:calc(var(--u)*2 - 2px);height:calc(var(--u)*2 - 2px);padding:2px;border:1.5px solid #2b1e1666;border-bottom-width:5px;border-radius:10px;flex:none;transition:filter .2s}
 .t svg{width:100%;height:100%;display:block;pointer-events:none}
-#board .t{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));box-shadow:0 4px 8px #0002}
-#board .t:disabled{filter:brightness(.5) saturate(.7);cursor:default}
+#board .t{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u) - var(--z)*var(--lift));
+ box-shadow:inset 0 2px 0 #fff9,0 4px 0 #9a7b5c,0 6px 1px #2b1e1655,3px 11px 12px #0006;border-bottom-width:1.5px}
+#board .t:disabled{filter:brightness(.68) saturate(.65);cursor:default}
+#board .t.deep:disabled{filter:brightness(.46) saturate(.45)}
+#board .t:not(:disabled):active{translate:0 3px}
 .row{display:flex;gap:1px;align-items:center;width:calc(var(--u)*12);height:calc(var(--u)*1.6 + 8px)}
 .row .t{width:calc(var(--u)*1.6 - 1px);height:calc(var(--u)*1.6)}
 #shelf{overflow-x:auto;justify-content:safe center}
 #tray{padding:0 calc(var(--u)*.4 - 4px);background:var(--wood);border:4px solid #0003;border-radius:16px;height:calc(var(--u)*1.6 + 18px)}
-nav{display:flex;gap:8px}
-nav button,dialog button{min-height:46px;min-width:0;padding:0 13px;border-radius:14px;border:0;border-bottom:4px solid #0003;background:var(--panel);font-weight:700}
+nav{display:flex;gap:5px}
+nav button,dialog button{min-height:46px;min-width:0;padding:0 9px;border-radius:14px;border:0;border-bottom:4px solid #0003;background:var(--panel);font-weight:700}
 button:disabled{opacity:.45}
 dialog{border:0;border-radius:22px;padding:24px;text-align:center;background:var(--bg);color:var(--ink);width:min(300px,90vw)}
 dialog::backdrop{background:#0008;backdrop-filter:blur(3px)}
@@ -288,22 +291,22 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9;touch-action:none
 <div id="board"></div>
 <div class="row" id="shelf" aria-label="移出区"></div>
 <div class="row" id="tray" aria-label="卡槽"></div>
-<nav><button id="undo">撤回</button><button id="out">移出</button><button id="mix">打乱</button><button id="lv">选关</button><button id="snd"></button></nav>
+<nav><button id="undo">撤回</button><button id="out">移出</button><button id="mix">打乱</button><button id="again">重来</button><button id="lv">选关</button><button id="snd"></button></nav>
 <dialog id="dlg"><h2 id="dt"></h2><p id="dp"></p><div id="acts"></div></dialog>
 <script>
 "use strict";
 // 全部通关后给她看的话，改这里
-const WIN_TEXT = "九关全过啦，你最厉害！";
-const BG = {2:"#f5ead6",4:"#d7eadc",8:"#cde4f5",16:"#e2d4f0",32:"#f0d7a7",64:"#fae596",128:"#f7c5b2",256:"#f4c7d7",512:"#b5e2dc",1024:"#b9c6e8"};
-// [名字, 头像种类, ...每层块数（从下到上，3 的倍数为总和）]
-const LEVELS = [["热个身",4,9],["小豆芽",5,12,6],["豆苗苗",6,18,12],["豆角架",6,22,15,8],["豆花铺",7,24,18,12],["豆沙包",8,28,20,15],["豆瓣山",8,30,22,16,10],["豆腐塔",9,32,24,20,14],["豆王殿",10,36,26,22,16,8]];
+const WIN_TEXT = "九关全过啦，豆子宝宝最厉害！";
+const BG = {2:"#f5ead6",4:"#d7eadc",8:"#cde4f5",16:"#e2d4f0",32:"#f0d7a7",64:"#fae596",128:"#f7c5b2",256:"#f4c7d7",512:"#b5e2dc",1024:"#b9c6e8",2048:"#cfe8a9"};
+// [名字, 图案种类, 解法中卡槽峰值(≤6), ...每层块数（从下到上，总和须为 3 的倍数）]
+const LEVELS = [["热个身",4,3,12,9],["小豆芽",6,4,18,12,9],["豆苗苗",9,6,18,15,12,9],["豆角架",10,6,20,16,16,14],["豆花铺",11,6,22,18,18,14,12],["豆沙包",11,6,22,18,18,14,12,9],["豆瓣山",11,6,22,20,18,18,16,14,12],["豆腐塔",11,6,22,20,20,18,18,16,15,12],["豆王殿",11,6,22,20,20,18,18,16,14,12,10]];
 const $ = (id) => document.getElementById(id);
 const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const dark = load("dark") === "true" || (load("dark") === null && matchMedia("(prefers-color-scheme: dark)").matches);
 if (dark) { document.documentElement.classList.add("dark"); document.querySelector('meta[name="theme-color"]').content = "#252422"; }
 const clamp = (n) => Math.max(0, Math.min(LEVELS.length - 1, Number(n) || 0));
-let level = clamp(load("dou2_level")), best = clamp(load("dou2_best")), board = [], tray = [], shelf = [], history = [], busy = false;
+let level = clamp(load("dou2_level")), best = clamp(load("dou2_best")), board = [], tray = [], shelf = [], history = [], uses = {}, busy = false;
 let sound = load("dou_sound") !== "off", ac;
 
 function beep(f, d = 0.09) {
@@ -317,42 +320,74 @@ function beep(f, d = 0.09) {
   } catch {}
 }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const covered = (t) => board.some((o) => o.z > t.z && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2);
-
-// 保证有解：先模拟一条能拿完的顺序，再沿这条顺序三个一组发牌
-function deal() {
-  const all = board, order = [];
-  board = [...all];
-  while (board.length) {
-    const t = shuffle(board.filter((c) => !covered(c)))[0];
-    order.push(t); board.splice(board.indexOf(t), 1);
+/*CORE*/
+const covers = (o, t) => o.z > t.z && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2;
+const SPOT_SHIFT = [[0,0],[1,1],[1,0],[0,1]]; // 四层一循环地错位，下层总会露出一角
+function layout(counts) {
+  const out = [];
+  counts.forEach((n, z) => {
+    const [ox, oy] = SPOT_SHIFT[z % 4], spots = [];
+    for (let x = 1 + ox; x <= 9 - ox; x += 2) for (let y = oy; y <= 12 - oy; y += 2) spots.push({x, y, z, k: Math.hypot(x - 5, (y - 6) * .7) + Math.random() * 5});
+    spots.sort((a, b) => a.k - b.k).slice(0, n).forEach(({x, y}) => out.push({x, y, z, id: out.length}));
+  });
+  return out;
+}
+/* 保证有解：随机走出一条合法的拿牌顺序，沿途发牌，并让这条路上的卡槽始终 ≤ peak（<7）。
+   peak 越大，同时“悬着”的图案越多，三张同款埋得越散，难度越高。 */
+function assign(nodes, tray, faces, peak) {
+  const rest = [...nodes], order = [], held = {};
+  while (rest.length) {
+    const free = rest.filter((t) => !rest.some((o) => covers(o, t)));
+    const t = free[Math.random() * free.length | 0];
+    order.push(t); rest.splice(rest.indexOf(t), 1);
   }
-  board = all;
-  const held = {}, bag = [];
-  [...tray, ...shelf].forEach((t) => held[t.v] = (held[t.v] || 0) + 1);
-  for (const v in held) for (let i = held[v] % 3; i && i < 3; i++) bag.push(+v);
-  const faces = shuffle(Object.keys(BG).map(Number).slice(0, LEVELS[level][1]));
-  for (let i = 0; bag.length < order.length; i++) bag.push(...Array(3).fill(faces[i % faces.length]));
-  order.forEach((t, i) => t.v = bag[i]);
+  tray.forEach((t) => held[t.v] = (held[t.v] || 0) + 1);
+  let size = tray.length;
+  const out = [];
+  for (let i = 0; i < order.length; i++) {
+    const open = Object.keys(held).map(Number), left = order.length - i;
+    const owed = open.reduce((n, v) => n + 3 - held[v], 0);
+    const fresh = faces.filter((v) => !held[v]);
+    const canOpen = fresh.length && left >= owed + 3 && size < peak && (size < 5 || open.some((f) => held[f] === 2)); // 不能堵成 6 张单牌
+    const feed = open.filter((v) => held[v] === 2 || size < 6);
+    let v;
+    if (canOpen && (!feed.length || Math.random() < .9)) v = fresh[Math.random() * fresh.length | 0];
+    else if (feed.length) {
+      // 快满时先凑齐对子，否则随机续一张
+      const pairs = feed.filter((f) => held[f] === 2), pool = size >= peak && pairs.length ? pairs : feed;
+      v = pool[Math.random() * pool.length | 0];
+    } else return false;
+    held[v] = (held[v] || 0) + 1; size++;
+    if (held[v] === 3) { delete held[v]; size -= 3; }
+    out.push(v);
+  }
+  if (size) return false;
+  order.forEach((t, i) => t.v = out[i]);
+  return order;
+}
+/*END*/
+const covered = (t) => board.some((o) => covers(o, t));
+const facesOf = () => Object.keys(BG).map(Number).slice(0, LEVELS[level][1]);
+// 牌面和移出区一起重发；卡槽太满、无解时返回 false
+function deal() {
+  const nodes = [...board, ...shelf.map((t) => ({...t, z: 99, x: -9 - 3 * shelf.indexOf(t), src: t}))];
+  for (let i = 0; i < 40; i++) if (assign(nodes, tray, facesOf(), LEVELS[level][2])) {
+    nodes.forEach((n) => { if (n.src) n.src.v = n.v; });
+    return true;
+  }
+  return false;
 }
 
 function start() {
-  board = []; tray = []; shelf = []; history = [];
-  let id = 0;
-  LEVELS[level].slice(2).forEach((n, z) => {
-    const odd = z % 2, spots = [];
-    for (let x = odd; x <= 10 - odd; x += 2) for (let y = odd; y <= 12 - odd; y += 2) spots.push({x, y, z});
-    // 偏向中间，叠得更有层次
-    spots.sort((a, b) => Math.hypot(a.x - 5, (a.y - 6) * .7) + Math.random() * 5 - Math.hypot(b.x - 5, (b.y - 6) * .7) - Math.random() * 5);
-    spots.slice(0, n).forEach((s) => board.push({...s, id: id++}));
-  });
+  tray = []; shelf = []; history = []; uses = {undo: 1, out: 1, mix: 1};
+  board = layout(LEVELS[level].slice(3));
   deal(); render();
 }
 
 function tileEl(t, from) {
   const b = document.createElement("button");
   b.className = "t"; b.dataset.id = t.id;
-  b.style.cssText = `background:${BG[t.v]};--x:${t.x};--y:${t.y}`;
+  b.style.cssText = `background:${BG[t.v]};--x:${t.x};--y:${t.y};--z:${t.z}`;
   b.setAttribute("aria-label", "头像 " + Math.log2(t.v));
   b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#face-${t.v}"/></svg>`;
   if (from) b.onclick = () => pick(t, from, b.getBoundingClientRect());
@@ -361,10 +396,11 @@ function tileEl(t, from) {
 
 function render() {
   $("info").textContent = `第 ${level + 1}/${LEVELS.length} 关 ${LEVELS[level][0]} · 还剩 ${board.length + tray.length + shelf.length}`;
-  $("board").replaceChildren(...[...board].sort((a, b) => a.z - b.z).map((t) => { const e = tileEl(t, board); e.disabled = covered(t); return e; }));
+  $("board").replaceChildren(...[...board].sort((a, b) => a.z - b.z).map((t) => { const e = tileEl(t, board); const above = board.filter((o) => covers(o, t)).length; e.disabled = above > 0; if (above > 1) e.classList.add("deep"); return e; }));
   $("shelf").replaceChildren(...shelf.map((t) => tileEl(t, shelf)));
   $("tray").replaceChildren(...tray.map((t) => tileEl(t)));
-  $("undo").disabled = !history.length; $("out").disabled = !tray.length; $("mix").disabled = !board.length;
+  $("undo").disabled = !uses.undo || !history.length; $("out").disabled = !uses.out || !tray.length; $("mix").disabled = !uses.mix || !board.length;
+  for (const [id, name] of [["undo", "撤回"], ["out", "移出"], ["mix", "打乱"]]) $(id).textContent = `${name} ${uses[id]}`;
   $("snd").textContent = sound ? "有声" : "静音";
 }
 
@@ -387,7 +423,7 @@ function win() {
   best = Math.max(best, next); save("dou2_best", best);
   level = next; save("dou2_level", next);
   [523, 659, 784, 1047].forEach((f, i) => setTimeout(beep, i * 110, f, .2));
-  show(last ? "通关啦" : "过关", last ? WIN_TEXT : "下一关也难不倒你", [[last ? "再玩一次" : "下一关", start]]);
+  show(last ? "通关啦" : "过关", last ? WIN_TEXT : "下一关也难不倒豆子宝宝", [[last ? "再玩一次" : "下一关", start]]);
 }
 
 function pick(t, from, rect) {
@@ -406,9 +442,20 @@ function pick(t, from, rect) {
     el.animate([{translate: `${rect.x - r.x}px ${rect.y - r.y}px`, scale: 1.2}, {translate: "0 0", scale: 1}], {duration: 220, easing: "cubic-bezier(.2,.8,.3,1.2)"});
   } else $("tray").animate([{scale: 1}, {scale: 1.06}, {scale: 1}], 220);
   if (!board.length && !tray.length && !shelf.length) win();
-  else if (tray.length === 7) show("卡槽满了", "没关系，帮你挪出三块", [["继续", moveOut]]);
+  else if (tray.length === 7) lose();
 }
-function moveOut() { shelf.push(...tray.splice(0, 3)); history = []; render(); }
+function lose() {
+  const acts = [["重来本关", start]];
+  if (uses.undo && history.length) acts.push(["用撤回", undo]);
+  if (uses.out) acts.push(["用移出", moveOut]);
+  show("卡槽满了", "差一点点，小豆子再想想", acts);
+}
+function moveOut() { if (busy || !uses.out || !tray.length) return; uses.out--; shelf.push(...tray.splice(0, 3)); history = []; render(); }
+function undo() {
+  if (busy || !uses.undo || !history.length) return;
+  const h = history.pop(); uses.undo--;
+  tray.splice(tray.indexOf(h.t), 1); h.from.push(h.t); render();
+}
 
 /* 彩蛋：纸牌接龙式弹跳清盘 */
 async function faceImage(v) {
@@ -465,13 +512,15 @@ $("title").onclick = (e) => {
   taps = e.timeStamp - lastTap < 600 ? taps + 1 : 1; lastTap = e.timeStamp;
   if (taps === 5) { taps = 0; cascade(); }
 };
-$("undo").onclick = () => {
-  const h = history.pop();
-  if (!h || busy) return;
-  tray.splice(tray.indexOf(h.t), 1); h.from.push(h.t); render();
+$("undo").onclick = undo;
+$("out").onclick = moveOut;
+$("mix").onclick = () => {
+  if (busy || !uses.mix) return;
+  if (!deal()) return show("打乱不了", "卡槽太满啦，先用别的道具", [["好"]]);
+  uses.mix--; history = []; render(); beep(440, .2);
 };
-$("out").onclick = () => busy || moveOut();
-$("mix").onclick = () => { if (busy) return; deal(); history = []; render(); beep(440, .2); };
+$("again").onclick = () => busy || start();
+$("dlg").oncancel = (e) => { if (tray.length === 7) e.preventDefault(); };
 $("snd").onclick = () => { sound = !sound; save("dou_sound", sound ? "on" : "off"); render(); };
 $("lv").onclick = () => busy || show("选关", "玩到过的关卡都能回去", [...LEVELS.slice(0, best + 1).map((l, i) => [`${i + 1} ${l[0]}`, () => go(i)]), ["返回"]]);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
