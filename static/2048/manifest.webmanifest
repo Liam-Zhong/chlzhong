@@ -1,7 +1,7 @@
 {
-  "id": "./",
-  "name": "2048 · Notion Faces",
-  "short_name": "2048 Faces",
+  "id": "/2048/",
+  "name": "Notion Faces",
+  "short_name": "Notion Faces",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
@@ -27,5 +27,8 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
 }
