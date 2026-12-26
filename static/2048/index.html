@@ -2065,9 +2065,14 @@
         announce("New game started.");
       }
 
-      // 隐藏作弊：4096→2 依次铺开，末行补四个 2；上滑、右滑即可一路合到 8192
+      // 隐藏作弊：蛇形铺满棋盘，沿蛇形滑动即可一路合到 8192
       function fillCheatBoard() {
-        const values = [4096, 2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 2, 2, 2, 2];
+        const values = [
+          4096, 2048, 1024, 512,
+          32, 64, 128, 256,
+          16, 8, 4, 4,
+          2, 2, 2, 2
+        ];
         grid = createEmptyGrid();
         values.forEach((value, i) => {
           const row = Math.floor(i / GRID_SIZE), col = i % GRID_SIZE;
