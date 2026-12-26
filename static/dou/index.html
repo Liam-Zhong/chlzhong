@@ -1,29 +1,40 @@
 <!DOCTYPE html>
 <html lang="zh-Hans"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f8f1e3"><title>豆了个豆</title>
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#f8f1e3">
+<title>豆了个豆</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="豆了个豆">
 <style>
-:root{--bg:#f8f1e3;--fg:#2b1e16;--panel:#e6dac4;color-scheme:light}
-html.dark{--bg:#252422;--fg:#f8f1e3;--panel:#1b1a18;color-scheme:dark}
+:root{color-scheme:light;--bg:#f8f1e3;--ink:#2b1e16;--panel:#ebdfc9;--dot:#2b1e1612;--wood:#7a4f33}
+:root.dark{color-scheme:dark;--bg:#252422;--ink:#f8f1e3;--panel:#34312d;--dot:#ffffff0d;--wood:#4a3426}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
- padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);
- font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation;
- --u:min(calc((100vw - 24px)/12),calc((100dvh - 340px)/14),36px)}
-h1{margin:0;font:700 1.7rem "Songti SC",serif}
-p{margin:0;font-size:.85rem;opacity:.7}
+html{background:var(--bg) radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/18px 18px}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--ink);
+ padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));font-family:system-ui,sans-serif;
+ user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none;
+ --u:min(calc((100vw - 24px)/12),calc((100dvh - 220px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/17.4),40px)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+h1{margin:0;display:flex;gap:6px;font:900 1.6rem "Songti SC",serif;color:#2b1e16}
+h1 span{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c);border-bottom:4px solid #0003;rotate:var(--r)}
+p{margin:0;font-size:.85rem;font-weight:600;opacity:.75}
 #board{position:relative;width:calc(var(--u)*12);height:calc(var(--u)*14)}
-.t{position:absolute;width:calc(var(--u)*2 - 3px);height:calc(var(--u)*2 - 3px);padding:3px;border:1px solid #2b1e1640;border-bottom-width:4px;border-radius:10px;cursor:pointer}
+.t{width:calc(var(--u)*2 - 2px);height:calc(var(--u)*2 - 2px);padding:2px;border:1.5px solid #2b1e1666;border-bottom-width:5px;border-radius:10px;flex:none;transition:filter .2s}
 .t svg{width:100%;height:100%;display:block;pointer-events:none}
-#board .t{left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u))}
-#board .t:disabled{filter:brightness(.55);cursor:default}
-.row{display:flex;justify-content:center;gap:2px;min-height:calc(var(--u)*2)}
-.row .t{position:static;width:calc(var(--u)*1.6);height:calc(var(--u)*1.6)}
-#tray{width:calc(var(--u)*12);align-items:center;background:var(--panel);border-radius:14px;padding:4px}
-button.b{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #8886;background:var(--panel);color:var(--fg);font-size:.95rem;font-weight:600}
-dialog{border:0;border-radius:18px;padding:24px;text-align:center;background:var(--bg);color:var(--fg);max-width:300px}
-dialog::backdrop{background:#0008}
+#board .t{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));box-shadow:0 4px 8px #0002}
+#board .t:disabled{filter:brightness(.5) saturate(.7);cursor:default}
+.row{display:flex;gap:1px;align-items:center;width:calc(var(--u)*12);height:calc(var(--u)*1.6 + 8px)}
+.row .t{width:calc(var(--u)*1.6 - 1px);height:calc(var(--u)*1.6)}
+#shelf{overflow-x:auto;justify-content:safe center}
+#tray{padding:0 calc(var(--u)*.4 - 4px);background:var(--wood);border:4px solid #0003;border-radius:16px;height:calc(var(--u)*1.6 + 18px)}
+nav{display:flex;gap:8px}
+nav button,dialog button{min-height:46px;min-width:0;padding:0 13px;border-radius:14px;border:0;border-bottom:4px solid #0003;background:var(--panel);font-weight:700}
+button:disabled{opacity:.45}
+dialog{border:0;border-radius:22px;padding:24px;text-align:center;background:var(--bg);color:var(--ink);width:min(300px,90vw)}
+dialog::backdrop{background:#0008;backdrop-filter:blur(3px)}
 dialog h2{margin:0 0 8px}dialog button{margin-top:16px}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9;touch-action:none;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
     <defs>
@@ -272,118 +283,197 @@ dialog h2{margin:0 0 8px}dialog button{margin-top:16px}
       </symbol>
     </defs>
   </svg>
-<h1>豆了个豆</h1><p id="info"></p>
+<h1 id="title" aria-label="豆了个豆"><span style="--c:#f7c5b2;--r:-6deg">豆</span><span style="--c:#fae596;--r:3deg">了</span><span style="--c:#cde4f5;--r:-3deg">个</span><span style="--c:#d7eadc;--r:6deg">豆</span></h1>
+<p id="info" aria-live="polite"></p>
 <div id="board"></div>
 <div class="row" id="shelf" aria-label="移出区"></div>
 <div class="row" id="tray" aria-label="卡槽"></div>
-<div class="row"><button class="b" id="undo">撤回</button><button class="b" id="out">移出</button><button class="b" id="mix">打乱</button></div>
-<dialog id="dlg"><h2 id="dt"></h2><p id="dp"></p><button class="b" id="ok"></button></dialog>
+<nav><button id="undo">撤回</button><button id="out">移出</button><button id="mix">打乱</button><button id="lv">选关</button><button id="snd"></button></nav>
+<dialog id="dlg"><h2 id="dt"></h2><p id="dp"></p><div id="acts"></div></dialog>
 <script>
 "use strict";
-// 通关后给她看的话，改这里
-const WIN_TEXT = "三关全过啦，你最厉害！";
+// 全部通关后给她看的话，改这里
+const WIN_TEXT = "九关全过啦，你最厉害！";
 const BG = {2:"#f5ead6",4:"#d7eadc",8:"#cde4f5",16:"#e2d4f0",32:"#f0d7a7",64:"#fae596",128:"#f7c5b2",256:"#f4c7d7",512:"#b5e2dc",1024:"#b9c6e8"};
-// kinds：头像种类；layers：每层块数（从下到上）
-const LEVELS = [{kinds:5,layers:[12,6]},{kinds:6,layers:[22,15,8]},{kinds:7,layers:[28,22,16,6]}];
+// [名字, 头像种类, ...每层块数（从下到上，3 的倍数为总和）]
+const LEVELS = [["热个身",4,9],["小豆芽",5,12,6],["豆苗苗",6,18,12],["豆角架",6,22,15,8],["豆花铺",7,24,18,12],["豆沙包",8,28,20,15],["豆瓣山",8,30,22,16,10],["豆腐塔",9,32,24,20,14],["豆王殿",10,36,26,22,16,8]];
 const $ = (id) => document.getElementById(id);
-try { const d = localStorage.getItem("dark"); if (d === "true" || (d === null && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark"); } catch {}
-let level = 0, board = [], tray = [], shelf = [], history = [], onOk = null;
-try { level = Math.min(2, Number(localStorage.getItem("dou_level")) || 0); } catch {}
+const load = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const dark = load("dark") === "true" || (load("dark") === null && matchMedia("(prefers-color-scheme: dark)").matches);
+if (dark) { document.documentElement.classList.add("dark"); document.querySelector('meta[name="theme-color"]').content = "#252422"; }
+const clamp = (n) => Math.max(0, Math.min(LEVELS.length - 1, Number(n) || 0));
+let level = clamp(load("dou2_level")), best = clamp(load("dou2_best")), board = [], tray = [], shelf = [], history = [], busy = false;
+let sound = load("dou_sound") !== "off", ac;
 
+function beep(f, d = 0.09) {
+  if (!sound) return;
+  try {
+    ac ??= new AudioContext(); ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + d);
+    g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch {}
+}
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const covered = (t, list) => list.some((o) => o.z > t.z && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2);
+const covered = (t) => board.some((o) => o.z > t.z && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2);
 
 // 保证有解：先模拟一条能拿完的顺序，再沿这条顺序三个一组发牌
-function deal(kinds) {
-  const rest = [...board], order = [];
-  while (rest.length) {
-    const free = shuffle(rest.filter((t) => !covered(t, rest)));
-    order.push(free[0]);
-    rest.splice(rest.indexOf(free[0]), 1);
+function deal() {
+  const all = board, order = [];
+  board = [...all];
+  while (board.length) {
+    const t = shuffle(board.filter((c) => !covered(c)))[0];
+    order.push(t); board.splice(board.indexOf(t), 1);
   }
-  // 卡槽和移出区里落单的头像，优先在最前面补齐
-  const held = {};
+  board = all;
+  const held = {}, bag = [];
   [...tray, ...shelf].forEach((t) => held[t.v] = (held[t.v] || 0) + 1);
-  const bag = [];
   for (const v in held) for (let i = held[v] % 3; i && i < 3; i++) bag.push(+v);
-  const faces = Object.keys(BG).map(Number).slice(0, kinds);
-  for (let i = 0; bag.length < order.length; i++) bag.push(...Array(3).fill(faces[i % kinds]));
+  const faces = shuffle(Object.keys(BG).map(Number).slice(0, LEVELS[level][1]));
+  for (let i = 0; bag.length < order.length; i++) bag.push(...Array(3).fill(faces[i % faces.length]));
   order.forEach((t, i) => t.v = bag[i]);
 }
 
 function start() {
-  const L = LEVELS[level];
   board = []; tray = []; shelf = []; history = [];
-  L.layers.forEach((n, z) => {
+  let id = 0;
+  LEVELS[level].slice(2).forEach((n, z) => {
     const odd = z % 2, spots = [];
     for (let x = odd; x <= 10 - odd; x += 2) for (let y = odd; y <= 12 - odd; y += 2) spots.push({x, y, z});
-    board.push(...shuffle(spots).slice(0, n));
+    // 偏向中间，叠得更有层次
+    spots.sort((a, b) => Math.hypot(a.x - 5, (a.y - 6) * .7) + Math.random() * 5 - Math.hypot(b.x - 5, (b.y - 6) * .7) - Math.random() * 5);
+    spots.slice(0, n).forEach((s) => board.push({...s, id: id++}));
   });
-  board.forEach((t, i) => t.id = i);
-  deal(L.kinds);
-  render();
+  deal(); render();
 }
 
-function tileEl(t, click, disabled) {
+function tileEl(t, from) {
   const b = document.createElement("button");
-  b.className = "t"; b.disabled = disabled; b.onclick = click;
-  b.style.background = BG[t.v];
-  b.style.setProperty("--x", t.x); b.style.setProperty("--y", t.y);
+  b.className = "t"; b.dataset.id = t.id;
+  b.style.cssText = `background:${BG[t.v]};--x:${t.x};--y:${t.y}`;
   b.setAttribute("aria-label", "头像 " + Math.log2(t.v));
   b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#face-${t.v}"/></svg>`;
+  if (from) b.onclick = () => pick(t, from, b.getBoundingClientRect());
   return b;
 }
 
 function render() {
-  $("info").textContent = `第 ${level + 1} / ${LEVELS.length} 关 · 还剩 ${board.length + tray.length + shelf.length} 块`;
-  $("board").replaceChildren(...[...board].sort((a, b) => a.z - b.z).map((t) => tileEl(t, () => pick(t, board), covered(t, board))));
-  $("shelf").replaceChildren(...shelf.map((t) => tileEl(t, () => pick(t, shelf))));
-  $("tray").replaceChildren(...tray.map((t) => tileEl(t, null)));
-  $("undo").disabled = !history.length;
-  $("out").disabled = !tray.length;
-  $("mix").disabled = !board.length;
+  $("info").textContent = `第 ${level + 1}/${LEVELS.length} 关 ${LEVELS[level][0]} · 还剩 ${board.length + tray.length + shelf.length}`;
+  $("board").replaceChildren(...[...board].sort((a, b) => a.z - b.z).map((t) => { const e = tileEl(t, board); e.disabled = covered(t); return e; }));
+  $("shelf").replaceChildren(...shelf.map((t) => tileEl(t, shelf)));
+  $("tray").replaceChildren(...tray.map((t) => tileEl(t)));
+  $("undo").disabled = !history.length; $("out").disabled = !tray.length; $("mix").disabled = !board.length;
+  $("snd").textContent = sound ? "有声" : "静音";
 }
 
-function show(title, text, label, then) {
-  $("dt").textContent = title; $("dp").textContent = text; $("ok").textContent = label;
-  onOk = then; $("dlg").showModal();
+function show(title, text, actions) {
+  $("dt").textContent = title; $("dp").textContent = text;
+  $("acts").replaceChildren(...actions.map(([label, fn]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.style.margin = "14px 4px 0";
+    b.onclick = () => { $("dlg").close(); fn?.(); };
+    return b;
+  }));
+  if (!$("dlg").open) $("dlg").showModal();
 }
 
-function pick(t, from) {
-  if (tray.length >= 7) return;
+function go(n) { level = n; save("dou2_level", n); start(); }
+
+function win() {
+  const last = level === LEVELS.length - 1;
+  const next = last ? 0 : level + 1;
+  best = Math.max(best, next); save("dou2_best", best);
+  level = next; save("dou2_level", next);
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(beep, i * 110, f, .2));
+  show(last ? "通关啦" : "过关", last ? WIN_TEXT : "下一关也难不倒你", [[last ? "再玩一次" : "下一关", start]]);
+}
+
+function pick(t, from, rect) {
+  if (busy || tray.length >= 7) return;
   from.splice(from.indexOf(t), 1);
   history.push({t, from});
-  // 同款排在一起
   const at = tray.map((o) => o.v).lastIndexOf(t.v);
   tray.splice(at < 0 ? tray.length : at + 1, 0, t);
-  if (tray.filter((o) => o.v === t.v).length === 3) {
-    tray = tray.filter((o) => o.v !== t.v);
-    history = [];
-    navigator.vibrate?.(12);
-  }
+  const matched = tray.filter((o) => o.v === t.v).length === 3;
+  if (matched) { tray = tray.filter((o) => o.v !== t.v); history = []; navigator.vibrate?.(15); }
   render();
-  if (!board.length && !tray.length && !shelf.length) {
-    const last = level === LEVELS.length - 1;
-    level = last ? 0 : level + 1;
-    try { localStorage.setItem("dou_level", level); } catch {}
-    show(last ? "通关啦" : "过关", last ? WIN_TEXT : "下一关也难不倒你", last ? "再玩一次" : "下一关", start);
-  } else if (tray.length === 7) {
-    show("卡槽满了", "没关系，帮你挪出三块", "继续", moveOut);
-  }
+  beep(matched ? 660 : 330, matched ? .18 : .06);
+  const el = $("tray").querySelector(`[data-id="${t.id}"]`);
+  if (el) {
+    const r = el.getBoundingClientRect();
+    el.animate([{translate: `${rect.x - r.x}px ${rect.y - r.y}px`, scale: 1.2}, {translate: "0 0", scale: 1}], {duration: 220, easing: "cubic-bezier(.2,.8,.3,1.2)"});
+  } else $("tray").animate([{scale: 1}, {scale: 1.06}, {scale: 1}], 220);
+  if (!board.length && !tray.length && !shelf.length) win();
+  else if (tray.length === 7) show("卡槽满了", "没关系，帮你挪出三块", [["继续", moveOut]]);
 }
-
 function moveOut() { shelf.push(...tray.splice(0, 3)); history = []; render(); }
 
-$("undo").onclick = () => {
-  const last = history.pop();
-  if (!last) return;
-  tray.splice(tray.indexOf(last.t), 1);
-  last.from.push(last.t);
-  render();
+/* 彩蛋：纸牌接龙式弹跳清盘 */
+async function faceImage(v) {
+  const defs = [...document.querySelectorAll("pattern")].map((p) => p.outerHTML).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 100 100">${defs}<rect x="2" y="2" width="96" height="96" rx="18" fill="${BG[v]}" stroke="#2b1e16" stroke-width="3"/>${$("face-" + v).innerHTML}</svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  return img;
+}
+
+async function cascade() {
+  if (busy || $("dlg").open) return;
+  const queue = [...tray, ...shelf, ...board].sort((a, b) => a.v - b.v || b.z - a.z);
+  if (!queue.length) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { board = []; tray = []; shelf = []; render(); return win(); }
+  busy = true;
+  const imgs = {};
+  await Promise.all([...new Set(queue.map((t) => t.v))].map(async (v) => imgs[v] = await faceImage(v)));
+  const cv = document.createElement("canvas"), c = cv.getContext("2d"), W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio, 2);
+  cv.width = W * d; cv.height = H * d; c.scale(d, d); document.body.append(cv);
+  let skip = false; cv.onpointerdown = () => skip = true;
+  const gap = Math.max(65, Math.min(140, 7500 / queue.length));
+  let live = [], last = performance.now(), acc = 0, wait = 0, n = 0;
+  await new Promise((done) => {
+    const frame = (now) => {
+      const dt = Math.min(50, now - last); last = now; acc += dt; wait -= dt;
+      if (wait <= 0 && queue.length) {
+        wait = gap;
+        const t = queue.shift(), el = document.querySelector(`.t[data-id="${t.id}"]`), r = el.getBoundingClientRect();
+        for (const list of [board, tray, shelf]) { const i = list.indexOf(t); if (i >= 0) list.splice(i, 1); }
+        render();
+        live.push({img: imgs[t.v], x: Math.max(0, Math.min(r.x, W - r.width)), y: r.y, s: r.width, vx: (Math.random() < .5 ? -1 : 1) * (2 + Math.random() * 3.5), vy: -3 - Math.random() * 7});
+        beep(300 + (n++ % 12) * 55, .07);
+      }
+      for (; acc >= 16.6; acc -= 16.6) {
+        for (const p of live) {
+          p.vy += .55; p.x += p.vx; p.y += p.vy;
+          if (p.y + p.s > H) { p.y = H - p.s; p.vy *= -.82; }
+          c.drawImage(p.img, p.x, p.y, p.s, p.s);
+        }
+        live = live.filter((p) => p.x > -p.s && p.x < W);
+      }
+      if (!skip && (queue.length || live.length)) requestAnimationFrame(frame); else done();
+    };
+    requestAnimationFrame(frame);
+  });
+  board = []; tray = []; shelf = []; history = []; render();
+  setTimeout(() => { cv.style.opacity = 0; setTimeout(() => { cv.remove(); busy = false; win(); }, 500); }, skip ? 0 : 700);
+}
+
+let taps = 0, lastTap = -1e9;
+$("title").onclick = (e) => {
+  taps = e.timeStamp - lastTap < 600 ? taps + 1 : 1; lastTap = e.timeStamp;
+  if (taps === 5) { taps = 0; cascade(); }
 };
-$("out").onclick = moveOut;
-$("mix").onclick = () => { deal(LEVELS[level].kinds); history = []; render(); };
-$("ok").onclick = () => $("dlg").close();
-$("dlg").onclose = () => { const f = onOk; onOk = null; f?.(); };
+$("undo").onclick = () => {
+  const h = history.pop();
+  if (!h || busy) return;
+  tray.splice(tray.indexOf(h.t), 1); h.from.push(h.t); render();
+};
+$("out").onclick = () => busy || moveOut();
+$("mix").onclick = () => { if (busy) return; deal(); history = []; render(); beep(440, .2); };
+$("snd").onclick = () => { sound = !sound; save("dou_sound", sound ? "on" : "off"); render(); };
+$("lv").onclick = () => busy || show("选关", "玩到过的关卡都能回去", [...LEVELS.slice(0, best + 1).map((l, i) => [`${i + 1} ${l[0]}`, () => go(i)]), ["返回"]]);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 start();
 </script></body></html>
